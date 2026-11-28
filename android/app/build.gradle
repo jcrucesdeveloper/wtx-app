@@ -56,6 +56,12 @@ if (buildsRelease && dotEnv['VITE_ADS_ANDROID'] == 'true' && admobAppId == SAMPL
 if (buildsRelease && dotEnv['VITE_ADS_ANDROID'] == 'true' && dotEnv['VITE_AD_PROVIDER'] == 'startio' && !dotEnv['VITE_STARTIO_APP_ID']) {
     throw new GradleException("Android ads use Start.io (VITE_AD_PROVIDER=startio) but VITE_STARTIO_APP_ID is empty, so no ad would ever load. Add the App ID from portal.start.io to .env.production.local.")
 }
+// Unity LevelPlay (VITE_AD_PROVIDER=levelplay) needs its App Key and the
+// interstitial ad unit ID, both read by the app from the .env files.
+if (buildsRelease && dotEnv['VITE_ADS_ANDROID'] == 'true' && dotEnv['VITE_AD_PROVIDER'] == 'levelplay' &&
+        (!dotEnv['VITE_LEVELPLAY_APP_KEY'] || !dotEnv['VITE_LEVELPLAY_INTERSTITIAL_ID'])) {
+    throw new GradleException("Android ads use LevelPlay (VITE_AD_PROVIDER=levelplay) but VITE_LEVELPLAY_APP_KEY or VITE_LEVELPLAY_INTERSTITIAL_ID is empty, so no ad would ever load. Add both from the LevelPlay dashboard to .env.production.local.")
+}
 
 android {
     namespace = "com.wtxworkout.app"
@@ -116,6 +122,11 @@ dependencies {
     implementation project(':capacitor-android')
     // Start.io interstitials (src/services/ads.ts, VITE_AD_PROVIDER=startio).
     implementation 'com.startapp:inapp-sdk:5.5.2'
+    // Unity LevelPlay mediation (VITE_AD_PROVIDER=levelplay) with the Unity Ads
+    // network; the adapter brings the matching Unity Ads SDK. Other networks
+    // are added as their own adapters once enabled in the LevelPlay dashboard.
+    implementation 'com.unity3d.ads-mediation:mediation-sdk:9.8.0'
+    implementation 'com.unity3d.ads-mediation:unityads-adapter:5.17.0'
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

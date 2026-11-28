@@ -42,19 +42,61 @@ function adsAvailable(): boolean {
 }
 
 /**
- * Start.io, the stand-in network while AdMob can't serve (Android only,
- * `VITE_AD_PROVIDER=startio`). Native side: android/.../StartioPlugin.java.
+ * The networks that stand in for AdMob while it can't serve (Android only,
+ * picked with `VITE_AD_PROVIDER`). Each is an app plugin with the same three
+ * calls: initialize once, preload an interstitial, show it.
  * AdMob's SDK still runs Google's consent form (UMP) either way, so the
  * consent flow and the "Ad privacy settings" row don't change.
  */
-const Startio = registerPlugin<{
-  initialize(options: { appId: string; testing: boolean }): Promise<void>
+interface InterstitialNetwork {
   prepareInterstitial(): Promise<void>
   showInterstitial(): Promise<{ shown: boolean }>
-}>('WtxStartio')
+}
 
-function usesStartio(): boolean {
-  return Capacitor.getPlatform() === 'android' && import.meta.env.VITE_AD_PROVIDER === 'startio'
+/** Start.io (`startio`). Native side: android/.../StartioPlugin.java. */
+const Startio = registerPlugin<
+  InterstitialNetwork & { initialize(options: { appId: string; testing: boolean }): Promise<void> }
+>('WtxStartio')
+
+/**
+ * Unity LevelPlay mediation (`levelplay`). Native side: android/.../LevelPlayPlugin.java.
+ * LevelPlay has no "test ads" switch in the SDK: to get test ads on a phone,
+ * add it as a test device in the LevelPlay dashboard.
+ */
+const LevelPlay = registerPlugin<
+  InterstitialNetwork & { initialize(options: { appKey: string; adUnitId: string }): Promise<void> }
+>('WtxLevelPlay')
+
+type AltProvider = 'startio' | 'levelplay'
+
+/** The stand-in network serving this app's interstitial, or null for AdMob. */
+function altProvider(): AltProvider | null {
+  if (Capacitor.getPlatform() !== 'android') return null
+  const provider = import.meta.env.VITE_AD_PROVIDER
+  return provider === 'startio' || provider === 'levelplay' ? provider : null
+}
+
+function altNetwork(): InterstitialNetwork | null {
+  const provider = altProvider()
+  if (provider === 'startio') return Startio
+  if (provider === 'levelplay') return LevelPlay
+  return null
+}
+
+/** Starts the stand-in network, if one serves the ads. */
+async function initAltNetwork(): Promise<void> {
+  const provider = altProvider()
+  if (provider === 'startio') {
+    await Startio.initialize({
+      appId: import.meta.env.VITE_STARTIO_APP_ID ?? '',
+      testing: AD_TEST_MODE,
+    })
+  } else if (provider === 'levelplay') {
+    await LevelPlay.initialize({
+      appKey: import.meta.env.VITE_LEVELPLAY_APP_KEY ?? '',
+      adUnitId: import.meta.env.VITE_LEVELPLAY_INTERSTITIAL_ID ?? '',
+    })
+  }
 }
 
 function interstitialAdUnitId(): string {
@@ -143,8 +185,9 @@ export const AdService = {
     await AdService.initAds()
     if (!canRequestAds || interstitialReady) return
     try {
-      if (usesStartio()) {
-        await Startio.prepareInterstitial()
+      const network = altNetwork()
+      if (network) {
+        await network.prepareInterstitial()
       } else {
         await AdMob.prepareInterstitial({
           adId: interstitialAdUnitId(),
@@ -193,7 +236,8 @@ export const AdService = {
     }
     interstitialReady = false
     try {
-      if (usesStartio()) return (await Startio.showInterstitial()).shown
+      const network = altNetwork()
+      if (network) return (await network.showInterstitial()).shown
       await AdMob.showInterstitial()
       return true
     } catch (err) {
@@ -234,8 +278,8 @@ export const AdService = {
  * 3. iOS App Tracking Transparency — after UMP, as Google recommends, and
  *    before any ad request, so personalized ads only use the IDFA with the
  *    user's permission. Skipped if UMP's own IDFA explainer already asked.
- * 4. Start.io, when it serves the ads (`VITE_AD_PROVIDER=startio`): only
- *    after UMP allows ads, so it never starts for a user who said no.
+ * 4. Start.io or LevelPlay, when one serves the ads (`VITE_AD_PROVIDER`):
+ *    only after UMP allows ads, so it never starts for a user who said no.
  * Ads are only loaded after all of this resolves (see `loadInterstitial`).
  */
 async function doInit(): Promise<void> {
@@ -259,14 +303,11 @@ async function doInit(): Promise<void> {
     canRequestAds = false
   }
 
-  if (usesStartio() && canRequestAds) {
+  if (altProvider() && canRequestAds) {
     try {
-      await Startio.initialize({
-        appId: import.meta.env.VITE_STARTIO_APP_ID ?? '',
-        testing: AD_TEST_MODE,
-      })
+      await initAltNetwork()
     } catch (err) {
-      console.error('[ads] Start.io initialize failed', err)
+      console.error(`[ads] ${altProvider()} initialize failed`, err)
       canRequestAds = false
     }
   }
