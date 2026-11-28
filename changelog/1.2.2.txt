@@ -1,0 +1,4 @@
+2026-11-28
+- Post-workout ads on Android now come from Unity LevelPlay, still shown only after you allow ads in the consent form
+- Privacy policy updated to name Unity LevelPlay
+- Fixed: on some launches, post-workout ads never loaded on Android
