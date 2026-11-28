@@ -1,5 +1,6 @@
 package com.wtxworkout.app;
 
+import android.util.Log;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -20,6 +21,8 @@ import com.startapp.sdk.adsbase.adlisteners.AdEventListener;
 @CapacitorPlugin(name = "WtxStartio")
 public class StartioPlugin extends Plugin {
 
+    private static final String TAG = "WtxStartio";
+
     private StartAppAd interstitial;
 
     /** Options: {@code appId} (Start.io portal), {@code testing} (test ads only). */
@@ -34,10 +37,16 @@ public class StartioPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             StartAppSDK.setTestAdsEnabled(testing);
             StartAppAd.disableSplash();
+            // Don't wait for the init callback: the SDK's StartAppInitProvider
+            // already starts it at app launch, and then this second init()
+            // never calls back. That left the JS promise pending forever, so
+            // AdService.initAds() never finished and no ad was ever requested.
+            // Ads can be loaded right after init(); the SDK queues them.
             StartAppSDK.initParams(getContext(), appId)
                 .setReturnAdsEnabled(false)
-                .setCallback(call::resolve)
+                .setCallback(() -> Log.i(TAG, "Start.io init callback"))
                 .init();
+            call.resolve();
         });
     }
 
