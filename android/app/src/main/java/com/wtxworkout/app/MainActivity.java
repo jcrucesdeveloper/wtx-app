@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SessionNotificationPlugin.class);
         registerPlugin(ShareTargetsPlugin.class);
         registerPlugin(StartioPlugin.class);
+        registerPlugin(LevelPlayPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
