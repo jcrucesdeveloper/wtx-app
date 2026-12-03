@@ -31,6 +31,7 @@
     "otherRoutines": "Otras rutinas"
   },
   "sections": {
+    "short": "Sección",
     "new": "Nueva sección",
     "newTitle": "Nueva sección",
     "editTitle": "Editar sección",
