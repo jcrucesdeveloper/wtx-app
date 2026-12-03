@@ -21,9 +21,8 @@ import { HapticsService } from '@/services/haptics'
 
 /**
  * How long to rest after an exercise's sets: a preset in one tap, or any
- * length in 15-second steps. It changes this workout; the routine changes
- * too only when asked, here, in the same place — a rest that is right today
- * is not always the plan.
+ * length in 15-second steps. It changes this workout and, when the exercise
+ * is in the routine, the routine too: the next time it rests this long.
  */
 const props = defineProps<{ open: boolean; exerciseIndex: number }>()
 const emit = defineEmits<{ close: [] }>()
@@ -48,14 +47,12 @@ const canSaveToRoutine = computed(
 )
 
 const seconds = ref(0)
-const alsoRoutine = ref(false)
 
 watch(
   () => props.open,
   (open) => {
     if (!open) return
     seconds.value = clampRestSeconds(exercise.value?.restSeconds ?? 0)
-    alsoRoutine.value = false
   },
   { immediate: true },
 )
@@ -77,7 +74,7 @@ function step(delta: number) {
 function save() {
   const value = clampRestSeconds(seconds.value)
   activeSession.setRestSeconds(props.exerciseIndex, value)
-  if (alsoRoutine.value && template.value && exercise.value && routineId.value) {
+  if (canSaveToRoutine.value && template.value && exercise.value && routineId.value) {
     const draft = routineDraftWithRest(template.value, exercise.value.name, value)
     if (draft) routines.update(routineId.value, serializeTemplate(draft))
   }
@@ -130,15 +127,9 @@ function save() {
         </button>
       </div>
 
-      <label v-if="canSaveToRoutine" class="rest-edit__routine">
-        <input v-model="alsoRoutine" type="checkbox" />
-        <span class="rest-edit__routine-body">
-          <span class="rest-edit__routine-title">
-            {{ t('restTimer.saveToRoutine', { routine: template?.name ?? '' }) }}
-          </span>
-          <span class="rest-edit__routine-desc">{{ t('restTimer.saveToRoutineDesc') }}</span>
-        </span>
-      </label>
+      <p v-if="canSaveToRoutine" class="rest-edit__routine">
+        {{ t('restTimer.savesToRoutine', { routine: template?.name ?? '' }) }}
+      </p>
 
       <AppButton variant="primary" size="lg" block @click="save">
         {{ t('restTimer.save') }}
@@ -229,34 +220,9 @@ function save() {
 }
 
 .rest-edit__routine {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  cursor: pointer;
-}
-
-.rest-edit__routine input {
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  margin-top: 1px;
-  accent-color: var(--color-heading);
-}
-
-.rest-edit__routine-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.rest-edit__routine-title {
-  font-size: var(--text-body);
-  font-weight: var(--weight-medium);
-  color: var(--color-heading);
-}
-
-.rest-edit__routine-desc {
+  margin-top: calc(-1 * var(--space-2));
   font-size: var(--text-small);
   line-height: 1.35;
+  text-align: center;
 }
 </style>
