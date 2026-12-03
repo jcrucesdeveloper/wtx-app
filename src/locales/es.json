@@ -367,6 +367,9 @@
       "markCompleteAria": "Marcar serie como completada"
     },
     "finishSheet": {
+      "earlyTitle": "¿Terminar ahora?",
+      "earlyHint": "Llevas {done} de {total} ejercicios terminados y te quedan {sets} series.",
+      "finishAnyway": "Terminar igual",
       "discardTitle": "¿Descartar este entrenamiento?",
       "discardLost": "Se borrará la serie que registraste en {time}. No se puede deshacer. | Se borrarán las {count} series que registraste en {time}. No se puede deshacer.",
       "discardNothing": "Aún no registraste nada. El entrenamiento se cierra sin guardar.",

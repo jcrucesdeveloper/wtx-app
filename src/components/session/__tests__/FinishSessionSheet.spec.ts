@@ -84,14 +84,39 @@ describe('FinishSessionSheet', () => {
     return wrapper
   }
 
+  /** Sets left to do: past the "Finish now?" step to the review. */
+  async function finishAnyway() {
+    ;(document.body.querySelector('[data-test="finish-early"]') as HTMLButtonElement).click()
+    await nextTick()
+    vi.setSystemTime(Date.now() + 1000)
+  }
+
   it('asks before finishing instead of ending the workout right away', async () => {
-    startSession(pinia)
+    const activeSession = startSession(pinia)
+    completeAllSets(activeSession)
     const sheet = await openSheet()
     const text = document.body.textContent ?? ''
 
     expect(text).toContain('Finish workout?')
     expect(text).toContain('Keep training')
     expect(sheet.emitted('finish')).toBeUndefined()
+  })
+
+  it('with sets still to go, first asks whether to finish now', async () => {
+    startSession(pinia)
+    const sheet = await openSheet()
+    expect(document.body.textContent).toContain('Finish now?')
+    expect(document.body.textContent).toContain("You've finished 0 of 2 exercises, with 3 sets still to go.")
+
+    button('Keep training').click()
+    expect(sheet.emitted('update:open')).toEqual([[false]])
+  })
+
+  it('goes on to the review after Finish anyway', async () => {
+    startSession(pinia)
+    await openSheet()
+    await finishAnyway()
+    expect(document.body.textContent).toContain('Finish workout?')
   })
 
   it('finishes with the chosen name, saved to the profile by default', async () => {
@@ -124,7 +149,7 @@ describe('FinishSessionSheet', () => {
   })
 
   it('ignores a tap that lands right as it opens', async () => {
-    startSession(pinia)
+    completeAllSets(startSession(pinia))
     wrapper = mount(FinishSessionSheet, {
       props: { open: false },
       attachTo: document.body,
@@ -142,6 +167,7 @@ describe('FinishSessionSheet', () => {
     const firstSet = activeSession.session!.draft.exercises[0]!.loggedSets[0]!
     activeSession.completeSet(0, firstSet.id)
     await openSheet()
+    await finishAnyway()
 
     expect(document.body.textContent).toContain("2 sets aren't marked done")
   })
@@ -171,6 +197,7 @@ describe('FinishSessionSheet', () => {
   it('keeps training from the discard step without discarding', async () => {
     startSession(pinia)
     const sheet = await openSheet()
+    await finishAnyway()
     ;(document.body.querySelector('[data-test="discard-ask"]') as HTMLButtonElement).click()
     await nextTick()
     expect(document.body.textContent).toContain('Nothing is logged yet')
@@ -183,6 +210,7 @@ describe('FinishSessionSheet', () => {
     const activeSession = startSession(pinia)
     activeSession.addExercise('Dips')
     const sheet = await openSheet()
+    await finishAnyway()
 
     button('Next').click()
     await nextTick()
