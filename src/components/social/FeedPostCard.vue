@@ -1,17 +1,23 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { ChevronRight } from '@lucide/vue'
+import { ChevronRight, EllipsisVertical } from '@lucide/vue'
 import FeedPostSummary from '@/components/social/FeedPostSummary.vue'
 import FeedKudosButton from '@/components/social/FeedKudosButton.vue'
+import FeedPostMenu from '@/components/social/FeedPostMenu.vue'
+import SavedRoutineNote from '@/components/social/SavedRoutineNote.vue'
 import UserAvatar from '@/components/social/UserAvatar.vue'
+import { useAuthStore } from '@/stores/auth'
 import type { FeedPost } from '@/stores/feed'
+import { useSaveRoutineCopy, type SaveRoutineCopyResult } from '@/composables/useSaveRoutineCopy'
 import { formatPostedAt } from '@/lib/format'
 
 const props = defineProps<{ post: FeedPost }>()
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
+const auth = useAuthStore()
 
 const postedAt = formatPostedAt(props.post.createdAt, locale.value)
 
@@ -21,6 +27,25 @@ function open() {
 
 function openProfile() {
   router.push({ name: 'profile', params: { id: props.post.posterId } })
+}
+
+// ⋯ on someone else's workout: the post page's own menu, right from the feed.
+const isMine = computed(() => props.post.posterId === auth.user?.id)
+const menuOpen = ref(false)
+/** The menu (and its report and block sheets) is only mounted once it's been opened. */
+const menuUsed = ref(false)
+
+function openMenu() {
+  menuUsed.value = true
+  menuOpen.value = true
+}
+
+const { saveCopy } = useSaveRoutineCopy()
+const saved = ref<SaveRoutineCopyResult | null>(null)
+
+function save() {
+  menuOpen.value = false
+  saved.value = saveCopy(props.post)
 }
 </script>
 
@@ -34,12 +59,32 @@ function openProfile() {
           <span class="head__meta">{{ post.session.name }} · {{ postedAt }}</span>
         </span>
       </button>
-      <ChevronRight :size="18" :stroke-width="2.25" class="head__chevron" />
+      <button
+        v-if="!isMine"
+        type="button"
+        class="head__menu"
+        :aria-label="t('social.moderation.postMoreAria')"
+        @click.stop="openMenu"
+      >
+        <EllipsisVertical :size="18" :stroke-width="2.25" />
+      </button>
+      <ChevronRight v-else :size="18" :stroke-width="2.25" class="head__chevron" />
     </header>
 
     <FeedPostSummary :post="post" />
 
     <FeedKudosButton :post="post" @click.stop />
+
+    <SavedRoutineNote v-if="saved" :result="saved" />
+
+    <FeedPostMenu
+      v-if="menuUsed"
+      :post="post"
+      :open="menuOpen"
+      :can-save="saved?.status !== 'saved'"
+      @close="menuOpen = false"
+      @save="save"
+    />
   </article>
 </template>
 
@@ -99,6 +144,24 @@ function openProfile() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.head__menu {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin: -8px -12px -8px 0;
+  border: none;
+  border-radius: 50%;
+  color: var(--color-text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.head__menu:active {
+  background: var(--color-background-mute);
 }
 
 .head__chevron {
