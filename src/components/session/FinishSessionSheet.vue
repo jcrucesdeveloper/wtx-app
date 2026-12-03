@@ -20,6 +20,8 @@ const emit = defineEmits<{
   'update:open': [value: boolean]
   /** Everything's decided; save and finish the session. */
   finish: [options: FinishSessionOptions]
+  /** Confirmed on the sheet's own step: throw the workout away. */
+  discard: []
 }>()
 
 /**
@@ -78,7 +80,7 @@ const stats = computed(() => {
 const unit = computed(() => activeSession.session?.draft.unit ?? '')
 const remainingSets = computed(() => stats.value.totalSets - stats.value.completedSets)
 
-const step = ref<'review' | 'routine' | 'save-new'>('review')
+const step = ref<'review' | 'routine' | 'save-new' | 'discard'>('review')
 const sessionName = ref('')
 const saveTarget = ref<SessionSaveTarget>('profile')
 const shareToFeed = ref(true)
@@ -118,9 +120,23 @@ watch(
   },
 )
 
-const title = computed(() =>
-  step.value === 'review' ? t('session.finishSheet.reviewTitle') : t('session.finishSheet.title'),
-)
+const title = computed(() => {
+  if (step.value === 'review') return t('session.finishSheet.reviewTitle')
+  if (step.value === 'discard') return t('session.finishSheet.discardTitle')
+  return t('session.finishSheet.title')
+})
+
+/**
+ * Discarding is a way of ending the workout, so it lives here, at the foot of
+ * the review and away from Finish — never in the ⋯ menu next to everyday
+ * actions — and asks on a step of its own that says what would be lost.
+ */
+function onDiscardAsk() {
+  if (tooSoon()) return
+  step.value = 'discard'
+}
+
+const elapsedLabel = computed(() => formatClock(activeSession.elapsedSeconds))
 
 function tooSoon() {
   return Date.now() - openedAt < MISCLICK_GUARD_MS
@@ -295,6 +311,34 @@ const targets = computed(() => [
             <Check :size="16" :stroke-width="2.5" />
             {{ t('session.finishSheet.finishAndSave') }}
           </template>
+        </button>
+      </div>
+
+      <button type="button" class="discard-link" data-test="discard-ask" @click="onDiscardAsk">
+        {{ t('activeSession.discardWorkout') }}
+      </button>
+    </template>
+
+    <template v-else-if="step === 'discard'">
+      <p class="hint">
+        <template v-if="stats.completedSets > 0">
+          {{
+            t(
+              'session.finishSheet.discardLost',
+              { count: stats.completedSets, time: elapsedLabel },
+              stats.completedSets,
+            )
+          }}
+        </template>
+        <template v-else>{{ t('session.finishSheet.discardNothing') }}</template>
+      </p>
+
+      <div class="actions actions--stack">
+        <button type="button" class="primary" @click="close">
+          {{ t('session.finishSheet.keepTraining') }}
+        </button>
+        <button type="button" class="danger" data-test="discard-confirm" @click="emit('discard')">
+          {{ t('activeSession.discardWorkout') }}
         </button>
       </div>
     </template>
@@ -626,6 +670,39 @@ const targets = computed(() => [
 .primary {
   color: var(--color-on-accent);
   background: var(--color-accent);
+}
+
+.actions--stack {
+  grid-template-columns: 1fr;
+}
+
+.danger {
+  min-height: var(--size-action);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-lg);
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+  color: var(--color-danger);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Quiet and apart from Finish: there when looked for, not where a thumb lands. */
+.discard-link {
+  align-self: center;
+  min-height: var(--size-touch);
+  margin-top: var(--space-3);
+  padding: 0 var(--space-3);
+  border: none;
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--color-danger);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .primary:disabled {

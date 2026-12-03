@@ -367,6 +367,9 @@
       "markCompleteAria": "Mark set complete"
     },
     "finishSheet": {
+      "discardTitle": "Discard this workout?",
+      "discardLost": "The {count} set you logged in {time} will be deleted. This can't be undone. | The {count} sets you logged in {time} will be deleted. This can't be undone.",
+      "discardNothing": "Nothing is logged yet. The workout closes without saving.",
       "title": "Workout changed",
       "thisRoutine": "this routine",
       "changedHint": "You added or removed exercises — this workout no longer matches \"{name}\".",
@@ -433,7 +436,6 @@
     "reorderExercises": "Reorder exercises",
     "reorderHostOnly": "Only the host can change the order",
     "discardWorkout": "Discard workout",
-    "discardConfirm": "Discard this workout? This cannot be undone.",
     "finish": "Finish",
     "noWorkout": "No workout in progress. Start one from a routine to see it here.",
     "elapsed": "Elapsed",

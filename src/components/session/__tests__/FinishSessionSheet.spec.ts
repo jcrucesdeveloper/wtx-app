@@ -146,6 +146,34 @@ describe('FinishSessionSheet', () => {
     expect(document.body.textContent).toContain("2 sets aren't marked done")
   })
 
+  it('discards only after its own step, which says what would be lost', async () => {
+    const activeSession = startSession(pinia)
+    completeAllSets(activeSession)
+    const sheet = await openSheet()
+
+    ;(document.body.querySelector('[data-test="discard-ask"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(sheet.emitted('discard')).toBeUndefined()
+    const text = document.body.textContent ?? ''
+    expect(text).toContain('Discard this workout?')
+    expect(text).toContain('The 3 sets you logged')
+
+    ;(document.body.querySelector('[data-test="discard-confirm"]') as HTMLButtonElement).click()
+    expect(sheet.emitted('discard')).toHaveLength(1)
+    expect(sheet.emitted('finish')).toBeUndefined()
+  })
+
+  it('keeps training from the discard step without discarding', async () => {
+    startSession(pinia)
+    const sheet = await openSheet()
+    ;(document.body.querySelector('[data-test="discard-ask"]') as HTMLButtonElement).click()
+    await nextTick()
+    expect(document.body.textContent).toContain('Nothing is logged yet')
+    button('Keep training').click()
+    expect(sheet.emitted('update:open')).toEqual([[false]])
+    expect(sheet.emitted('discard')).toBeUndefined()
+  })
+
   it('goes on to the routine step when exercises were added', async () => {
     const activeSession = startSession(pinia)
     activeSession.addExercise('Dips')

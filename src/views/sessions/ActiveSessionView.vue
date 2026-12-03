@@ -50,9 +50,9 @@ function goBack() {
   else router.replace('/')
 }
 
+/** Asked and confirmed on the finish sheet's own step (see FinishSessionSheet). */
 function onDiscard() {
-  menuOpen.value = false
-  if (!confirm(t('activeSession.discardConfirm'))) return
+  finishSheetOpen.value = false
   activeSession.discard()
   router.replace('/')
 }
@@ -168,9 +168,6 @@ const reorderLocked = computed(() => !activeSession.canReorder)
             {{ t('activeSession.reorderExercises') }}
             <span v-if="reorderLocked" class="menu__hint">{{ t('activeSession.reorderHostOnly') }}</span>
           </button>
-          <button type="button" class="menu__item menu__item--danger" @click="onDiscard">
-            {{ t('activeSession.discardWorkout') }}
-          </button>
         </div>
       </div>
       <!-- Always reachable, but quiet: the dock's button becomes "Finish" once the sets are done. -->
@@ -195,7 +192,11 @@ const reorderLocked = computed(() => !activeSession.canReorder)
         @close="addExerciseOpen = false"
         @select="onPickExercise"
       />
-      <FinishSessionSheet v-model:open="finishSheetOpen" @finish="onFinishSheetChoice" />
+      <FinishSessionSheet
+        v-model:open="finishSheetOpen"
+        @finish="onFinishSheetChoice"
+        @discard="onDiscard"
+      />
     </template>
 
     <PostSessionTransition v-if="finishing" @done="onFinishTransitionDone" />
