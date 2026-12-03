@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, MonitorSmartphone, RefreshCw, Share2, Timer, Users } from '@lucide/vue'
+import { ArrowLeft, RefreshCw, Share2 } from '@lucide/vue'
 import AuthForm, { openAuthMode } from '@/components/social/AuthForm.vue'
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue'
 import FeedPostCard from '@/components/social/FeedPostCard.vue'
@@ -17,8 +17,9 @@ import { useUiStore } from '@/stores/ui'
 /**
  * The Friends tab.
  *
- * Logged out, it says what an account is for before asking for one, and the
- * form only appears once you've chosen to continue. Logged in, it reads top
+ * Logged out, it shows what an account is for before asking for one — a
+ * picture of two people training the same routine live, not a list of
+ * features — and the form only appears once you've chosen to continue. Logged in, it reads top
  * to bottom as: train with someone (the one thing to do), the people you
  * follow, then what they have been doing. With nobody followed yet, the
  * screen's job is getting the first person in, so your code is right there.
@@ -47,11 +48,12 @@ function openForm(mode: 'login' | 'signup') {
   formOpen.value = true
 }
 
-const benefits = computed(() => [
-  { icon: Timer, text: t('friends.benefitTogether') },
-  { icon: Users, text: t('friends.benefitFeed') },
-  { icon: MonitorSmartphone, text: t('friends.benefitSync') },
+/** The picture's two people: a friend a set ahead, and you. */
+const previewMembers = computed(() => [
+  { id: 'preview-friend', name: t('friends.previewFriend'), done: 3 },
+  { id: 'preview-you', name: t('friends.previewYou'), done: 2 },
 ])
+const PREVIEW_SETS = 4
 
 // ----- logged in -----
 function load() {
@@ -91,22 +93,42 @@ const myCode = computed(() => auth.inviteCode ?? '')
     <template v-else>
       <section class="pitch">
         <h2 class="pitch__title">{{ t('friends.pitchTitle') }}</h2>
+
+        <!-- A picture of the payoff: the same routine, live, each other's sets as they happen. -->
+        <div class="preview" role="img" :aria-label="t('friends.previewAria')">
+          <div class="preview__head">
+            <span class="preview__live"
+              ><i class="hero__dot preview__dot" />{{ t('friends.previewLive') }}</span
+            >
+            <span class="preview__routine">{{ t('friends.previewRoutine') }}</span>
+            <span class="preview__clock">24:10</span>
+          </div>
+          <div v-for="member in previewMembers" :key="member.id" class="preview__row">
+            <UserAvatar :id="member.id" :name="member.name" :size="32" />
+            <span class="preview__who">
+              <span class="preview__name">{{ member.name }}</span>
+              <span class="preview__exercise">{{ t('friends.previewExercise') }}</span>
+            </span>
+            <span class="preview__bar">
+              <i :style="{ width: `${(member.done / PREVIEW_SETS) * 100}%` }" />
+            </span>
+            <span class="preview__sets">{{ member.done }}/{{ PREVIEW_SETS }}</span>
+          </div>
+        </div>
+
         <p class="pitch__body">{{ t('friends.pitchBody') }}</p>
-        <ul class="pitch__list">
-          <li v-for="benefit in benefits" :key="benefit.text">
-            <span class="pitch__icon"><component :is="benefit.icon" :size="20" :stroke-width="2" /></span>
-            {{ benefit.text }}
-          </li>
-        </ul>
       </section>
 
       <div class="choose">
         <button type="button" class="button button--primary" @click="openForm('signup')">
           {{ t('friends.createAccount') }}
         </button>
-        <button type="button" class="button" @click="openForm('login')">
-          {{ t('friends.haveAccount') }}
-        </button>
+        <p class="login">
+          {{ t('auth.haveAccount') }}
+          <button type="button" class="text-btn" @click="openForm('login')">
+            {{ t('auth.logIn') }}
+          </button>
+        </p>
         <p class="note">{{ t('friends.localNote') }}</p>
       </div>
     </template>
@@ -282,32 +304,123 @@ const myCode = computed(() => auth.inviteCode ?? '')
   line-height: 1.4;
 }
 
-.pitch__list {
-  list-style: none;
+.preview {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: 4px;
-  padding: 0;
+  margin: 4px 0;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--color-background-soft);
 }
 
-.pitch__list li {
+.preview__head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  font-size: 16px;
-  line-height: 1.35;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.preview__live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--color-heading);
 }
 
-.pitch__icon {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--color-background-soft);
+.preview__dot {
+  animation: preview-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes preview-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview__dot {
+    animation: none;
+  }
+}
+
+.preview__routine {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview__clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.preview__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.preview__who {
+  display: flex;
+  flex-direction: column;
+  width: 96px;
+  min-width: 0;
+}
+
+.preview__name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.preview__exercise {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview__bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-background-mute);
+}
+
+.preview__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+
+.preview__sets {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.login {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.login .text-btn {
+  margin: 0;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .choose {
