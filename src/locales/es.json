@@ -367,6 +367,9 @@
       "markCompleteAria": "Marcar serie como completada"
     },
     "finishSheet": {
+      "discardTitle": "¿Descartar este entrenamiento?",
+      "discardLost": "Se borrará la serie que registraste en {time}. No se puede deshacer. | Se borrarán las {count} series que registraste en {time}. No se puede deshacer.",
+      "discardNothing": "Aún no registraste nada. El entrenamiento se cierra sin guardar.",
       "title": "El entrenamiento cambió",
       "thisRoutine": "esta rutina",
       "changedHint": "Añadiste o quitaste ejercicios — este entrenamiento ya no coincide con \"{name}\".",
@@ -433,7 +436,6 @@
     "reorderExercises": "Reordenar ejercicios",
     "reorderHostOnly": "Solo el anfitrión puede cambiar el orden",
     "discardWorkout": "Descartar entrenamiento",
-    "discardConfirm": "¿Descartar este entrenamiento? Esto no se puede deshacer.",
     "finish": "Terminar",
     "noWorkout": "No hay ningún entrenamiento en curso. Inicia uno desde una rutina para verlo aquí.",
     "elapsed": "Transcurrido",
