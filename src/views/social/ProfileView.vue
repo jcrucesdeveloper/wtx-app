@@ -2,21 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  ArrowLeft,
-  Ban,
-  ChevronRight,
-  EllipsisVertical,
-  Flag,
-  Flame,
-  Lock,
-  LogOut,
-  Trash2,
-  UserMinus,
-  Users,
-} from '@lucide/vue'
+import { ArrowLeft, Ban, EllipsisVertical, Flag, Flame, Lock, UserMinus, Users } from '@lucide/vue'
 import AppPage from '@/components/AppPage.vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
+import HeaderLink from '@/components/ui/HeaderLink.vue'
 import TrainingCalendar from '@/components/session/TrainingCalendar.vue'
 import FeedPostCard from '@/components/social/FeedPostCard.vue'
 import FollowButton from '@/components/social/FollowButton.vue'
@@ -25,13 +14,11 @@ import ProfileSkeleton from '@/components/social/ProfileSkeleton.vue'
 import EditProfileSheet from '@/components/social/EditProfileSheet.vue'
 import ReportSheet from '@/components/social/ReportSheet.vue'
 import BlockConfirmSheet from '@/components/social/BlockConfirmSheet.vue'
-import DeleteAccountSheet from '@/components/social/DeleteAccountSheet.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
 import { useModerationStore } from '@/stores/moderation'
 import { computeWeekStreak, toDateStr } from '@/lib/sessionStats'
 import { useUiStore } from '@/stores/ui'
-import { useLogout } from '@/composables/useLogout'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -78,36 +65,6 @@ function onSaved() {
 
 function openConnections(tab: 'followers' | 'following') {
   router.push({ name: 'connections', params: { id: id.value }, query: { tab } })
-}
-
-// ----- own ⋯ → blocked accounts -----
-const ownMenuOpen = ref(false)
-
-function openBlocked() {
-  ownMenuOpen.value = false
-  router.push({ name: 'blocked' })
-}
-
-const { logout, loggingOut } = useLogout()
-
-async function onLogout() {
-  if (!(await logout())) return
-  ownMenuOpen.value = false
-  // The profile needs an account; Social is where logging back in happens.
-  router.replace({ name: 'social' })
-}
-
-// ----- own ⋯ → delete account -----
-const deleteOpen = ref(false)
-
-function openDelete() {
-  ownMenuOpen.value = false
-  deleteOpen.value = true
-}
-
-/** The account is gone; Social is where a new one starts. */
-function onDeleted() {
-  router.replace({ name: 'social' })
 }
 
 // ----- someone else's: ⋯ → report / block / remove follower -----
@@ -171,16 +128,8 @@ function goBack() {
       </button>
     </template>
     <template v-if="profile" #actions>
-      <template v-if="isMe">
-        <button
-          type="button"
-          class="icon-btn"
-          :aria-label="t('social.profile.moreAria')"
-          @click="ownMenuOpen = true"
-        >
-          <EllipsisVertical :size="18" :stroke-width="2.25" />
-        </button>
-      </template>
+      <!-- Your own: the way to settings, where blocked accounts, log out and delete live. -->
+      <HeaderLink v-if="isMe" kind="settings" />
       <!-- On every other profile: reporting and blocking must always be reachable. -->
       <button
         v-else
@@ -314,39 +263,6 @@ function goBack() {
     </div>
 
     <EditProfileSheet v-if="isMe" :open="editOpen" @close="editOpen = false" @saved="onSaved" />
-
-    <BottomSheet
-      v-if="isMe"
-      :open="ownMenuOpen"
-      :title="t('social.profile.moreAria')"
-      @close="ownMenuOpen = false"
-    >
-      <div class="sheet">
-        <button type="button" class="sheet__row" @click="openBlocked">
-          <Ban :size="18" :stroke-width="2.25" />
-          <span class="sheet__label">{{ t('social.moderation.blockedAccounts') }}</span>
-          <ChevronRight :size="18" :stroke-width="2.25" class="sheet__chevron" />
-        </button>
-        <button type="button" class="sheet__row" :disabled="loggingOut" @click="onLogout">
-          <LogOut :size="18" :stroke-width="2.25" />
-          <span class="sheet__label">
-            {{ loggingOut ? t('account.logoutChecking') : t('account.logout') }}
-          </span>
-        </button>
-        <button
-          type="button"
-          class="sheet__row sheet__row--danger"
-          data-test="profile-delete-account"
-          @click="openDelete"
-        >
-          <Trash2 :size="18" :stroke-width="2.25" />
-          <span class="sheet__label">{{ t('account.delete') }}</span>
-        </button>
-      </div>
-    </BottomSheet>
-
-    <!-- Outside the isMe guard: deleting signs out, and the sheet still has to say it's done. -->
-    <DeleteAccountSheet :open="deleteOpen" @close="deleteOpen = false" @deleted="onDeleted" />
 
     <template v-if="profile && !isMe">
       <BottomSheet :open="menuOpen" :title="profile.displayName" @close="menuOpen = false">
@@ -587,13 +503,5 @@ function goBack() {
 .sheet__row--danger {
   border-color: var(--color-danger);
   color: var(--color-danger);
-}
-
-.sheet__label {
-  flex: 1;
-}
-
-.sheet__chevron {
-  opacity: 0.4;
 }
 </style>
