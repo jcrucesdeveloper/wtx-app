@@ -354,7 +354,14 @@ const targets = computed(() => [
         </button>
       </div>
 
-      <button type="button" class="discard-link" data-test="discard-ask" @click="onDiscardAsk">
+      <!-- A workout done in full is never offered for throwing away. -->
+      <button
+        v-if="remainingSets > 0"
+        type="button"
+        class="discard-link"
+        data-test="discard-ask"
+        @click="onDiscardAsk"
+      >
         {{ t('activeSession.discardWorkout') }}
       </button>
     </template>

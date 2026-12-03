@@ -172,17 +172,26 @@ describe('FinishSessionSheet', () => {
     expect(document.body.textContent).toContain("2 sets aren't marked done")
   })
 
+  it('offers no discard once every set is done', async () => {
+    completeAllSets(startSession(pinia))
+    await openSheet()
+    expect(document.body.textContent).toContain('Finish workout?')
+    expect(document.body.querySelector('[data-test="discard-ask"]')).toBeNull()
+  })
+
   it('discards only after its own step, which says what would be lost', async () => {
     const activeSession = startSession(pinia)
-    completeAllSets(activeSession)
+    const firstSet = activeSession.session!.draft.exercises[0]!.loggedSets[0]!
+    activeSession.completeSet(0, firstSet.id)
     const sheet = await openSheet()
+    await finishAnyway()
 
     ;(document.body.querySelector('[data-test="discard-ask"]') as HTMLButtonElement).click()
     await nextTick()
     expect(sheet.emitted('discard')).toBeUndefined()
     const text = document.body.textContent ?? ''
     expect(text).toContain('Discard this workout?')
-    expect(text).toContain('The 3 sets you logged')
+    expect(text).toContain('The 1 set you logged')
 
     // A double tap's second half lands on Discard: ignored.
     ;(document.body.querySelector('[data-test="discard-confirm"]') as HTMLButtonElement).click()
