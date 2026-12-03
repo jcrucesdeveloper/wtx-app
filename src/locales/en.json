@@ -550,7 +550,9 @@
     "shareIntro": "My {name} workout on WTX 💪",
     "records": "{count} personal record | {count} personal records",
     "showSource": "Show workout file",
-    "hideSource": "Hide workout file"
+    "hideSource": "Hide workout file",
+    "copySourceAria": "Copy workout file",
+    "sourceCopied": "Copied"
   },
   "sessions": {
     "title": "Sessions",
