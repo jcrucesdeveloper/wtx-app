@@ -56,6 +56,7 @@ const stats = computed(() => {
   let totalSets = 0
   let completedSets = 0
   let completedExercises = 0
+  let finishedExercises = 0
   let volume = 0
   for (const exercise of exercises) {
     const workingSets = exercise.loggedSets.filter((s) => s.type !== 'W')
@@ -63,6 +64,7 @@ const stats = computed(() => {
     totalSets += workingSets.length
     completedSets += doneSets.length
     if (doneSets.length > 0) completedExercises++
+    if (doneSets.length === workingSets.length) finishedExercises++
     if (exercise.kind === 'reps') {
       for (const set of doneSets) volume += (set.weight ?? 0) * (set.reps ?? 0)
     }
@@ -71,6 +73,7 @@ const stats = computed(() => {
     totalSets,
     completedSets,
     completedExercises,
+    finishedExercises,
     totalExercises: exercises.length,
     volume,
     percent: totalSets > 0 ? Math.round((completedSets / totalSets) * 100) : 0,
@@ -80,7 +83,7 @@ const stats = computed(() => {
 const unit = computed(() => activeSession.session?.draft.unit ?? '')
 const remainingSets = computed(() => stats.value.totalSets - stats.value.completedSets)
 
-const step = ref<'review' | 'routine' | 'save-new' | 'discard'>('review')
+const step = ref<'early' | 'review' | 'routine' | 'save-new' | 'discard'>('review')
 const sessionName = ref('')
 const saveTarget = ref<SessionSaveTarget>('profile')
 const shareToFeed = ref(true)
@@ -111,7 +114,8 @@ watch(
   (open) => {
     if (!open) return
     openedAt = Date.now()
-    step.value = 'review'
+    // Sets still to do: first ask whether to finish now at all.
+    step.value = remainingSets.value > 0 ? 'early' : 'review'
     sessionName.value = activeSession.session?.draft.name ?? ''
     saveTarget.value = settings.sessionSaveTarget
     shareToFeed.value = settings.shareToFeedDefault
@@ -121,6 +125,7 @@ watch(
 )
 
 const title = computed(() => {
+  if (step.value === 'early') return t('session.finishSheet.earlyTitle')
   if (step.value === 'review') return t('session.finishSheet.reviewTitle')
   if (step.value === 'discard') return t('session.finishSheet.discardTitle')
   return t('session.finishSheet.title')
@@ -131,6 +136,13 @@ const title = computed(() => {
  * the review and away from Finish — never in the ⋯ menu next to everyday
  * actions — and asks on a step of its own that says what would be lost.
  */
+/** "Finish anyway" on the early step; guarded like every step's first tap. */
+function onFinishEarly() {
+  if (tooSoon()) return
+  step.value = 'review'
+  openedAt = Date.now()
+}
+
 function onDiscardAsk() {
   if (tooSoon()) return
   step.value = 'discard'
@@ -218,7 +230,28 @@ const targets = computed(() => [
 
 <template>
   <BottomSheet :open="open" :title="title" @close="close">
-    <template v-if="step === 'review'">
+    <template v-if="step === 'early'">
+      <p class="hint">
+        {{
+          t('session.finishSheet.earlyHint', {
+            done: stats.finishedExercises,
+            total: stats.totalExercises,
+            sets: remainingSets,
+          })
+        }}
+      </p>
+
+      <div class="actions actions--stack">
+        <button type="button" class="primary" @click="close">
+          {{ t('session.finishSheet.keepTraining') }}
+        </button>
+        <button type="button" class="secondary" data-test="finish-early" @click="onFinishEarly">
+          {{ t('session.finishSheet.finishAnyway') }}
+        </button>
+      </div>
+    </template>
+
+    <template v-else-if="step === 'review'">
       <section class="summary" :aria-label="t('session.finishSheet.summaryAria')">
         <div class="summary__row">
           <div class="summary__time">

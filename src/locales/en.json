@@ -367,6 +367,9 @@
       "markCompleteAria": "Mark set complete"
     },
     "finishSheet": {
+      "earlyTitle": "Finish now?",
+      "earlyHint": "You've finished {done} of {total} exercises, with {sets} sets still to go.",
+      "finishAnyway": "Finish anyway",
       "discardTitle": "Discard this workout?",
       "discardLost": "The {count} set you logged in {time} will be deleted. This can't be undone. | The {count} sets you logged in {time} will be deleted. This can't be undone.",
       "discardNothing": "Nothing is logged yet. The workout closes without saving.",
