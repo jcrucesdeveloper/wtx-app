@@ -134,6 +134,13 @@ const title = computed(() => {
 function onDiscardAsk() {
   if (tooSoon()) return
   step.value = 'discard'
+  // Discard lands where the link was: a double tap must not confirm it too.
+  openedAt = Date.now()
+}
+
+function onDiscardConfirm() {
+  if (tooSoon()) return
+  emit('discard')
 }
 
 const elapsedLabel = computed(() => formatClock(activeSession.elapsedSeconds))
@@ -337,7 +344,7 @@ const targets = computed(() => [
         <button type="button" class="primary" @click="close">
           {{ t('session.finishSheet.keepTraining') }}
         </button>
-        <button type="button" class="danger" data-test="discard-confirm" @click="emit('discard')">
+        <button type="button" class="danger" data-test="discard-confirm" @click="onDiscardConfirm">
           {{ t('activeSession.discardWorkout') }}
         </button>
       </div>
