@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppPage from '@/components/AppPage.vue'
 import FriendsHome from '@/components/social/FriendsHome.vue'
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue'
+import HeaderLink from '@/components/ui/HeaderLink.vue'
 import UserAvatar from '@/components/social/UserAvatar.vue'
 import { useAuthStore } from '@/stores/auth'
 import { isSupabaseConfigured } from '@/services/supabase'
@@ -22,9 +23,11 @@ function onAuthDone() {
 
 <template>
   <AppPage :title="t('nav.friends')">
-    <!-- Your profile, top right — where social apps put "you". -->
-    <template v-if="isSupabaseConfigured && auth.isLoggedIn && auth.user" #actions>
+    <!-- Top right: your profile, where social apps put "you" (settings are on it);
+         logged out, there is no profile, so settings sit here directly. -->
+    <template #actions>
       <button
+        v-if="isSupabaseConfigured && auth.isLoggedIn && auth.user"
         type="button"
         class="me"
         :aria-label="t('social.profile.openMine')"
@@ -32,6 +35,7 @@ function onAuthDone() {
       >
         <UserAvatar :id="auth.user.id" :name="auth.profile?.display_name ?? '?'" :size="36" />
       </button>
+      <HeaderLink v-else kind="settings" />
     </template>
 
     <!-- No backend configured: the app is local-only. -->

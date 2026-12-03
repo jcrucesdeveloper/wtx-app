@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Deleting the account lives in Configuration's Danger zone (DeleteAccountRow.vue).
+// Deleting the account lives only in Configuration's Danger zone (DeleteAccountRow.vue).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -62,6 +62,12 @@ const { logout, loggingOut } = useLogout()
           {{ t('account.syncNow') }}
         </button>
       </SettingsRow>
+
+      <SettingsRow
+        :label="t('social.moderation.blockedAccounts')"
+        action
+        @click="router.push({ name: 'blocked' })"
+      />
 
       <SettingsRow
         :label="loggingOut ? t('account.logoutChecking') : t('account.logout')"

@@ -16,8 +16,9 @@ const route = useRoute()
 const tabs = computed(() => [
   { to: '/sessions', label: t('nav.history'), icon: CalendarDays, match: ['/sessions'] },
   // In the middle: the most used tab, equally close to a left or a right thumb.
-  // Settings and import are reached from Train, so they keep it lit.
-  { to: '/', label: t('nav.train'), icon: Dumbbell, match: ['/', '/routines', '/settings', '/import'] },
+  // Import is reached from Train, so it keeps it lit. Settings is reached from
+  // Train and from your profile on Friends, so it lights neither.
+  { to: '/', label: t('nav.train'), icon: Dumbbell, match: ['/', '/routines', '/import'] },
   { to: '/social', label: t('nav.friends'), icon: Users, match: ['/social', '/rooms'] },
 ])
 
