@@ -2,15 +2,14 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Ban, BookmarkPlus, EllipsisVertical, Flag } from '@lucide/vue'
+import { ArrowLeft, BookmarkPlus, EllipsisVertical } from '@lucide/vue'
 import AppPage from '@/components/AppPage.vue'
 import QuietState from '@/components/ui/QuietState.vue'
-import BottomSheet from '@/components/ui/BottomSheet.vue'
 import LoggedExerciseList from '@/components/session/LoggedExerciseList.vue'
 import FeedPostSummary from '@/components/social/FeedPostSummary.vue'
 import FeedKudosButton from '@/components/social/FeedKudosButton.vue'
-import ReportSheet from '@/components/social/ReportSheet.vue'
-import BlockConfirmSheet from '@/components/social/BlockConfirmSheet.vue'
+import FeedPostMenu from '@/components/social/FeedPostMenu.vue'
+import SavedRoutineNote from '@/components/social/SavedRoutineNote.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { useSaveRoutineCopy, type SaveRoutineCopyResult } from '@/composables/useSaveRoutineCopy'
@@ -26,31 +25,10 @@ const id = computed(() => String(route.params.id))
 const post = computed(() => feed.getPost(id.value))
 const loading = ref(false)
 
-// ⋯ on someone else's post → save its routine, report it, or block its author. Kept here rather
-// than on every feed card so the feed stays uncluttered; every card opens this page.
+// ⋯ on someone else's post → save its routine, report it, or block its author (the same menu
+// as on its feed card).
 const isMine = computed(() => post.value?.posterId === auth.user?.id)
 const menuOpen = ref(false)
-const reportOpen = ref(false)
-const blockOpen = ref(false)
-/** Captured when the menu opens — blocking removes the post from the store. */
-const author = ref({ id: '', name: '' })
-
-function openMenu() {
-  if (!post.value) return
-  author.value = { id: post.value.posterId, name: post.value.posterName }
-  menuOpen.value = true
-}
-
-function openReport() {
-  menuOpen.value = false
-  reportOpen.value = true
-}
-
-function openBlock() {
-  menuOpen.value = false
-  reportOpen.value = false
-  blockOpen.value = true
-}
 
 // "Save to my library" on someone else's post: a copy of the routine they followed.
 const { saveCopy } = useSaveRoutineCopy()
@@ -68,12 +46,6 @@ async function saveFromMenu() {
   saveToLibrary()
   await nextTick()
   copyEl.value?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
-}
-
-function openSaved() {
-  if (saved.value?.status === 'saved') {
-    router.push({ name: 'routine-detail', params: { id: saved.value.routine.id } })
-  }
 }
 
 watch(id, () => (saved.value = null))
@@ -116,7 +88,7 @@ function goBack() {
         type="button"
         class="icon-btn icon-btn--action"
         :aria-label="t('social.moderation.postMoreAria')"
-        @click="openMenu"
+        @click="menuOpen = true"
       >
         <EllipsisVertical :size="18" :stroke-width="2.25" />
       </button>
@@ -153,62 +125,17 @@ function goBack() {
           <BookmarkPlus :size="18" :stroke-width="2.25" />
           {{ t('social.copyRoutine.action') }}
         </button>
-        <p v-if="saved?.status === 'saved'" class="copy__done" role="status">
-          <span>{{ t('social.copyRoutine.saved', { name: saved.name }) }}</span>
-          <button type="button" class="copy__open" @click="openSaved">
-            {{ t('social.copyRoutine.open') }}
-          </button>
-        </p>
-        <p v-if="saved?.status === 'saved' && !saved.fromRoutine" class="copy__hint">
-          {{ t('social.copyRoutine.noRest') }}
-        </p>
-        <p v-else-if="saved?.status === 'limit'" class="copy__error" role="alert">
-          {{ t('social.copyRoutine.limitReached') }}
-        </p>
-        <p v-else-if="saved?.status === 'failed'" class="copy__error" role="alert">
-          {{ t('social.copyRoutine.failed') }}
-        </p>
+        <SavedRoutineNote v-if="saved" :result="saved" />
       </div>
     </div>
 
-    <BottomSheet :open="menuOpen" :title="author.name" @close="menuOpen = false">
-      <div class="sheet">
-        <button
-          v-if="saved?.status !== 'saved'"
-          type="button"
-          class="sheet__row"
-          data-test="menu-save"
-          @click="saveFromMenu"
-        >
-          <BookmarkPlus :size="18" :stroke-width="2.25" />
-          {{ t('social.copyRoutine.action') }}
-        </button>
-        <button type="button" class="sheet__row" @click="openReport">
-          <Flag :size="18" :stroke-width="2.25" />
-          {{ t('social.moderation.reportPost') }}
-        </button>
-        <button type="button" class="sheet__row sheet__row--danger" @click="openBlock">
-          <Ban :size="18" :stroke-width="2.25" />
-          {{ t('social.moderation.block') }}
-        </button>
-      </div>
-    </BottomSheet>
-
-    <ReportSheet
-      :open="reportOpen"
-      :user-id="author.id"
-      :name="author.name"
-      :session-id="id"
-      can-block
-      @close="reportOpen = false"
-      @block="openBlock"
-    />
-
-    <BlockConfirmSheet
-      :open="blockOpen"
-      :user-id="author.id"
-      :name="author.name"
-      @close="blockOpen = false"
+    <FeedPostMenu
+      v-if="post && !isMine"
+      :post="post"
+      :open="menuOpen"
+      :can-save="saved?.status !== 'saved'"
+      @close="menuOpen = false"
+      @save="saveFromMenu"
       @blocked="goBack"
     />
   </AppPage>
@@ -238,38 +165,6 @@ function goBack() {
   width: 44px;
   height: 44px;
   margin-left: 0;
-}
-
-.sheet {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 4px 0 12px;
-}
-
-.sheet__row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-background-soft);
-  color: var(--color-heading);
-  font-size: 13px;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sheet__row:active {
-  background: var(--color-background-mute);
-}
-
-.sheet__row--danger {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
 }
 
 .msg {
@@ -326,42 +221,6 @@ function goBack() {
 
 .copy__btn:active {
   background: var(--color-background-mute);
-}
-
-.copy__done {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  padding: 0 4px 0 14px;
-  border-radius: var(--radius-md);
-  background: var(--color-background-mute);
-  color: var(--color-heading);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.copy__open {
-  min-height: 40px;
-  padding: 0 12px;
-  border: none;
-  background: none;
-  color: var(--color-heading);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.copy__hint {
-  font-size: 12px;
-  opacity: 0.7;
-}
-
-.copy__error {
-  font-size: 13px;
-  color: var(--color-danger);
 }
 
 .notes {

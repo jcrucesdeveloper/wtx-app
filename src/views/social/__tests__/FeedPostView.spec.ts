@@ -79,7 +79,7 @@ describe('FeedPostView ⋯ menu', () => {
     await row.trigger('click')
     expect(saveCopy).toHaveBeenCalledWith(post.value)
     expect(wrapper.find('.sheet-stub').exists()).toBe(false)
-    expect(wrapper.get('.copy__done').text()).toContain('Push Day (from @Ana)')
+    expect(wrapper.get('.saved-note').text()).toContain('Push Day (from @Ana)')
   })
 
   it('offers the save only until it is saved', async () => {
@@ -94,7 +94,7 @@ describe('FeedPostView ⋯ menu', () => {
     saveCopy.mockReturnValue({ status: 'limit' })
     const wrapper = await openMenu()
     await wrapper.get('[data-test="menu-save"]').trigger('click')
-    expect(wrapper.find('.copy__error').exists()).toBe(true)
+    expect(wrapper.find('.saved-note__error').exists()).toBe(true)
     // Still offered: deleting a routine makes room again.
     await wrapper.get('.icon-btn--action').trigger('click')
     expect(wrapper.find('[data-test="menu-save"]').exists()).toBe(true)
