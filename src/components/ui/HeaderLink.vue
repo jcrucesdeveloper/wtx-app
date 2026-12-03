@@ -4,8 +4,9 @@ import { useRouter } from 'vue-router'
 import { ArrowLeft, Settings } from '@lucide/vue'
 
 /**
- * With settings out of the bottom bar, the Train
- * screen's header carries a gear to it, and settings carries a way back.
+ * With settings out of the bottom bar, the gear to it sits on Friends: on your
+ * profile, or in the Friends header when logged out (Instagram's place for it).
+ * Settings carries a way back.
  */
 const props = withDefaults(
   defineProps<{

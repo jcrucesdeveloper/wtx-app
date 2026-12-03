@@ -2,7 +2,6 @@
 import { useI18n } from 'vue-i18n'
 import AppPage from '@/components/AppPage.vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import HeaderLink from '@/components/ui/HeaderLink.vue'
 import TrainHome from '@/components/routine/TrainHome.vue'
 import { useRoutinesStore } from '@/stores/routines'
 import { useUiStore } from '@/stores/ui'
@@ -14,10 +13,6 @@ const ui = useUiStore()
 
 <template>
   <AppPage :title="t('nav.train')">
-    <template #actions>
-      <HeaderLink kind="settings" />
-    </template>
-
     <div v-if="!routines.list.length" class="empty">
       <p class="empty__title">{{ t('routines.emptyTitle') }}</p>
       <p class="empty__hint">{{ t('routines.emptyHint', { ext: '.wtt' }) }}</p>

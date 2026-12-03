@@ -8,7 +8,7 @@ import { CalendarDays, Dumbbell, Users } from '@lucide/vue'
  * The bottom bar: three destinations,
  * each a place and none an action, with labels that say what is there.
  * Starting a workout lives on the Train screen; settings sits behind the gear
- * in its header; a workout in progress shows as the strip above this bar.
+ * on Friends; a workout in progress shows as the strip above this bar.
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -16,10 +16,9 @@ const route = useRoute()
 const tabs = computed(() => [
   { to: '/sessions', label: t('nav.history'), icon: CalendarDays, match: ['/sessions'] },
   // In the middle: the most used tab, equally close to a left or a right thumb.
-  // Import is reached from Train, so it keeps it lit. Settings is reached from
-  // Train and from your profile on Friends, so it lights neither.
+  // Import is reached from Train, so it keeps it lit.
   { to: '/', label: t('nav.train'), icon: Dumbbell, match: ['/', '/routines', '/import'] },
-  { to: '/social', label: t('nav.friends'), icon: Users, match: ['/social', '/rooms'] },
+  { to: '/social', label: t('nav.friends'), icon: Users, match: ['/social', '/rooms', '/settings'] },
 ])
 
 function isActive(match: string[]): boolean {
