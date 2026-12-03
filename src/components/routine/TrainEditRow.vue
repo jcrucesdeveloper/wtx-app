@@ -1,15 +1,24 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { GripVertical, Star, Trash2 } from '@lucide/vue'
+import { EllipsisVertical, GripVertical, Star, Trash2 } from '@lucide/vue'
+import BottomSheet from '@/components/ui/BottomSheet.vue'
 
 /**
  * One routine in the Train screen's edit mode: a handle to drag by, its star,
- * and a bin — off for the routine of the workout in progress.
+ * and a ⋯ whose menu holds Delete — behind a second tap, not a bin beside the
+ * star where a slip removes a routine. Off for the workout in progress.
  */
 defineProps<{ name: string; meta: string; favorite: boolean; training?: boolean }>()
 const emit = defineEmits<{ favorite: []; remove: [] }>()
 
 const { t } = useI18n()
+const menuOpen = ref(false)
+
+function remove() {
+  menuOpen.value = false
+  emit('remove')
+}
 </script>
 
 <template>
@@ -33,14 +42,28 @@ const { t } = useI18n()
     </button>
     <button
       type="button"
-      class="row__delete"
-      :aria-label="`${t('routineDetail.deleteRoutine')}: ${name}`"
-      :title="training ? t('routineDetail.deleteTraining') : undefined"
-      :disabled="training"
-      @click="emit('remove')"
+      class="row__menu"
+      :aria-label="`${t('routineDetail.optionsAria')}: ${name}`"
+      @click="menuOpen = true"
     >
-      <Trash2 :size="18" :stroke-width="2" />
+      <EllipsisVertical :size="20" :stroke-width="2" />
     </button>
+
+    <BottomSheet :open="menuOpen" :title="name" @close="menuOpen = false">
+      <div class="sheet">
+        <button
+          type="button"
+          class="sheet__row sheet__row--danger"
+          data-test="edit-row-delete"
+          :disabled="training"
+          @click="remove"
+        >
+          <Trash2 :size="18" :stroke-width="2.25" />
+          {{ t('routineDetail.deleteRoutine') }}
+        </button>
+        <p v-if="training" class="sheet__hint">{{ t('routineDetail.deleteTraining') }}</p>
+      </div>
+    </BottomSheet>
   </li>
 </template>
 
@@ -107,21 +130,54 @@ const { t } = useI18n()
   background: var(--color-background-mute);
 }
 
-.row__delete {
+.row__menu {
   flex-shrink: 0;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
+  margin-right: -10px;
   border: none;
   border-radius: 50%;
-  color: var(--color-heading);
-  background: var(--color-background-mute);
+  color: var(--color-text);
+  background: transparent;
   cursor: pointer;
 }
 
-.row__delete:disabled {
+.row__menu:active {
+  background: var(--color-background-mute);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+
+.sheet__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--color-danger);
+  border-radius: 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  color: var(--color-danger);
+  background: transparent;
+  cursor: pointer;
+}
+
+.sheet__row:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.sheet__hint {
+  font-size: 13px;
 }
 </style>

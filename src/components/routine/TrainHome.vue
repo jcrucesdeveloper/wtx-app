@@ -422,9 +422,21 @@ function openSectionSheet(id: string | null) {
           />
         </button>
         <h2 v-else class="heading">{{ group.title }}</h2>
-        <button v-if="i === 0" type="button" class="edit-toggle" @click="editing = true">
-          {{ t('train.edit') }}
-        </button>
+        <!-- Next to Edit: making a section is one tap from where the routines are. -->
+        <div v-if="i === 0" class="heading-actions">
+          <button
+            type="button"
+            class="edit-toggle edit-toggle--icon"
+            :aria-label="t('sections.new')"
+            @click="openSectionSheet(null)"
+          >
+            <Plus :size="16" :stroke-width="2.5" />
+            {{ t('sections.short') }}
+          </button>
+          <button type="button" class="edit-toggle" @click="editing = true">
+            {{ t('train.edit') }}
+          </button>
+        </div>
       </div>
 
       <p v-if="group.section && !group.items.length && !collapsed.includes(group.key)" class="section__empty">
@@ -466,10 +478,6 @@ function openSectionSheet(id: string | null) {
       <button type="button" class="add__btn" @click="ui.open('load')">
         <Download :size="18" :stroke-width="2.25" />
         {{ t('wtx.actions.load.title') }}
-      </button>
-      <button v-if="!editing" type="button" class="new-section new-section--quiet" @click="openSectionSheet(null)">
-        <Plus :size="16" :stroke-width="2.5" />
-        {{ t('sections.new') }}
       </button>
     </div>
 
@@ -628,6 +636,18 @@ function openSectionSheet(id: string | null) {
   color: var(--color-heading);
 }
 
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.edit-toggle--icon {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .edit-toggle {
   height: 44px;
   margin-right: -4px;
@@ -784,12 +804,6 @@ function openSectionSheet(id: string | null) {
 }
 
 /* On the everyday screen it stays out of the way, under the two add buttons. */
-.new-section--quiet {
-  grid-column: 1 / -1;
-  margin-top: 0;
-  font-weight: 600;
-  color: var(--color-text);
-}
 
 .row__dot {
   display: inline-block;

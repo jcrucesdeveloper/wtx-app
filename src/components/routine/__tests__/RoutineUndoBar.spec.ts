@@ -46,16 +46,35 @@ describe('RoutineUndoBar', () => {
   })
 })
 
+const SheetStub = {
+  name: 'BottomSheet',
+  props: ['open'],
+  template: '<div v-if="open" class="sheet-stub"><slot /></div>',
+}
+
 describe('TrainEditRow', () => {
-  it("won't delete the routine being trained", async () => {
+  function mountRow(training = false) {
     i18n.global.locale.value = 'en'
-    const wrapper = mount(TrainEditRow, {
-      props: { name: 'Legs', meta: '', favorite: false, training: true },
-      global: { plugins: [i18n] },
+    return mount(TrainEditRow, {
+      props: { name: 'Legs', meta: '', favorite: false, training },
+      global: { plugins: [i18n], stubs: { BottomSheet: SheetStub } },
     })
-    const bin = wrapper.find('.row__delete')
-    expect(bin.attributes('disabled')).toBeDefined()
-    await bin.trigger('click')
+  }
+
+  it('has no delete on the row: it is in the ⋯ menu', async () => {
+    const wrapper = mountRow()
+    expect(wrapper.find('[data-test="edit-row-delete"]').exists()).toBe(false)
+    await wrapper.get('.row__menu').trigger('click')
+    await wrapper.get('[data-test="edit-row-delete"]').trigger('click')
+    expect(wrapper.emitted('remove')).toHaveLength(1)
+  })
+
+  it("won't delete the routine being trained", async () => {
+    const wrapper = mountRow(true)
+    await wrapper.get('.row__menu').trigger('click')
+    const del = wrapper.get('[data-test="edit-row-delete"]')
+    expect(del.attributes('disabled')).toBeDefined()
+    await del.trigger('click')
     expect(wrapper.emitted('remove')).toBeUndefined()
   })
 })
