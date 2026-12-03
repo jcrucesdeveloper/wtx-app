@@ -550,7 +550,9 @@
     "shareIntro": "Mi entrenamiento {name} en WTX 💪",
     "records": "{count} récord personal | {count} récords personales",
     "showSource": "Ver archivo del entrenamiento",
-    "hideSource": "Ocultar archivo del entrenamiento"
+    "hideSource": "Ocultar archivo del entrenamiento",
+    "copySourceAria": "Copiar archivo del entrenamiento",
+    "sourceCopied": "Copiado"
   },
   "sessions": {
     "title": "Sesiones",

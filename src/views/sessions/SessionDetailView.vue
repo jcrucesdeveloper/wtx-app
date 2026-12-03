@@ -2,7 +2,16 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, CloudUpload, EllipsisVertical, Share2, Smartphone, Trophy } from '@lucide/vue'
+import {
+  ArrowLeft,
+  Check,
+  CloudUpload,
+  Copy,
+  EllipsisVertical,
+  Share2,
+  Smartphone,
+  Trophy,
+} from '@lucide/vue'
 import AppPage from '@/components/AppPage.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import QuietState from '@/components/ui/QuietState.vue'
@@ -132,6 +141,19 @@ const shareFormat = ref<WorkoutCardFormat>('story')
 const sharePhoto = shallowRef<HTMLImageElement | null>(null)
 
 const showSource = ref(false)
+const sourceCopied = ref(false)
+
+async function copySource() {
+  if (!stored.value) return
+  try {
+    await navigator.clipboard.writeText(stored.value.rawText)
+    sourceCopied.value = true
+    setTimeout(() => (sourceCopied.value = false), 1500)
+  } catch {
+    /* clipboard blocked — "Show workout file" leaves the text selectable */
+  }
+}
+
 const menuOpen = ref(false)
 
 function closeMenu() {
@@ -261,9 +283,22 @@ function onDelete() {
 
         <!-- The session is a text file; this is it. -->
         <section>
-          <button type="button" class="text__toggle" @click="showSource = !showSource">
-            {{ showSource ? t('sessionDetail.hideSource') : t('sessionDetail.showSource') }}
-          </button>
+          <div class="text__row">
+            <button type="button" class="text__toggle" @click="showSource = !showSource">
+              {{ showSource ? t('sessionDetail.hideSource') : t('sessionDetail.showSource') }}
+            </button>
+            <button
+              type="button"
+              class="icon-btn icon-btn--quiet"
+              :aria-label="t('sessionDetail.copySourceAria')"
+              @click="copySource"
+            >
+              <component :is="sourceCopied ? Check : Copy" :size="18" :stroke-width="2.25" />
+            </button>
+            <span class="text__copied" role="status">
+              {{ sourceCopied ? t('sessionDetail.sourceCopied') : '' }}
+            </span>
+          </div>
           <pre v-if="showSource" class="source">{{ stored.rawText }}</pre>
         </section>
       </div>
@@ -514,6 +549,22 @@ function onDelete() {
 .local__hint {
   font-size: var(--text-small);
   line-height: 1.35;
+}
+
+.text__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.text__copied {
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  color: var(--color-heading);
+}
+
+.icon-btn--quiet {
+  color: var(--color-text);
 }
 
 .text__toggle {
