@@ -158,6 +158,11 @@ describe('FinishSessionSheet', () => {
     expect(text).toContain('Discard this workout?')
     expect(text).toContain('The 3 sets you logged')
 
+    // A double tap's second half lands on Discard: ignored.
+    ;(document.body.querySelector('[data-test="discard-confirm"]') as HTMLButtonElement).click()
+    expect(sheet.emitted('discard')).toBeUndefined()
+
+    vi.setSystemTime(Date.now() + 1000)
     ;(document.body.querySelector('[data-test="discard-confirm"]') as HTMLButtonElement).click()
     expect(sheet.emitted('discard')).toHaveLength(1)
     expect(sheet.emitted('finish')).toBeUndefined()
