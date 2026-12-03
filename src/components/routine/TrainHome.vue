@@ -16,6 +16,7 @@ import { ROUTINE_MAX } from '@/lib/supabase/limits'
 import { useStartRoutine } from '@/composables/useStartRoutine'
 import { parseTemplateText } from '@/lib/parseRoutine'
 import { formatClock } from '@/lib/format'
+import { nextRoutine } from '@/lib/nextRoutine'
 import { HapticsService } from '@/services/haptics'
 import { sessionDateStrs } from '@/lib/sessionDates'
 import { computeWeekStreak, sessionsThisWeek, streakRepair } from '@/lib/sessionStats'
@@ -24,7 +25,8 @@ import { computeWeekStreak, sessionsThisWeek, streakRepair } from '@/lib/session
  * The Train screen, top to bottom:
  *   1. one line of status (your week), never a box of empty dots on its own;
  *   2. the one thing to do, above the fold: continue the workout in progress,
- *      or start the routine that is next in your rotation;
+ *      or start the routine that is next in your rotation — the next one in a
+ *      section's order after you trained one there, so a section is a program;
  *   3. your favourite routines, then your sections (if you made any), then
  *      every other one, each still one tap from starting;
  *   4. the two ways to add a routine, as labelled buttons where the list ends.
@@ -118,18 +120,12 @@ const items = computed(() =>
   }),
 )
 
-/**
- * The routine trained longest ago (or never): the likeliest one to be next in
- * a rotation. Favourites, when there are any, are the rotation — otherwise a
- * routine you keep around but never do would be suggested every single day.
- */
-const next = computed(() => {
-  const ok = items.value.filter((item) => item.ok)
-  const favorites = ok.filter((item) => item.favorite)
-  const startable = favorites.length ? favorites : ok
-  if (!startable.length) return undefined
-  return startable.reduce((oldest, item) => ((item.lastAt ?? 0) < (oldest.lastAt ?? 0) ? item : oldest))
-})
+/** Next in the section you're working through, else the one done longest ago (see nextRoutine). */
+const next = computed(() =>
+  nextRoutine(items.value, new Set(routines.sections.map((section) => section.id))),
+)
+/** Named on the card, so a section's order reads as the program it is. */
+const nextSection = computed(() => (next.value?.sectionId ? routines.getSection(next.value.sectionId) : undefined))
 
 /** A workout already running outranks any suggestion. */
 const running = computed(() => (activeSession.isActive ? activeSession.session : null))
@@ -301,7 +297,9 @@ function openSectionSheet(id: string | null) {
     </button>
 
     <RouterLink v-else-if="next" :to="`/routines/${next.id}`" class="hero">
-      <span class="hero__label">{{ t('train.nextUp') }}</span>
+      <span class="hero__label">
+        {{ t('train.nextUp') }}<template v-if="nextSection"> · {{ nextSection.name }}</template>
+      </span>
       <span class="hero__name">{{ next.name }}</span>
       <span class="hero__meta">{{ next.meta }}</span>
       <!-- `start-btn` only so the existing capture scripts still find it. -->
