@@ -1,0 +1,12 @@
+2026-12-03
+- Sections on Train work as programs: Next up follows the section's order
+- Add a section with + Section next to Edit; deleting while editing moves behind a ⋯
+- Finishing a workout with sets still to go asks "Finish now?" before the review
+- Discard a workout from the finish sheet, with its own confirmation step
+- On a friend's workout in the feed, tap ⋯ to save its routine, report or block
+- Copy a finished workout's file from its detail screen, like a routine's source
+- Friends while signed out shows how training together live works, then one button to start
+- Settings now open from Friends and from the gear on your profile
+- A changed rest time is always saved in the routine, no checkbox needed
+- Sharper app icon, without the white strip on the edges
+- Fixed: a double tap could discard a workout by accident
