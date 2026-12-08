@@ -22,6 +22,12 @@ interface ImportMetaEnv {
   readonly VITE_LEVELPLAY_APP_KEY?: string
   /** LevelPlay interstitial ad unit ID (LevelPlay dashboard -> Ad units), used with `'levelplay'`. */
   readonly VITE_LEVELPLAY_INTERSTITIAL_ID?: string
+  /** Which network serves the iOS interstitial: `'levelplay'`, or AdMob otherwise. */
+  readonly VITE_AD_PROVIDER_IOS?: string
+  /** LevelPlay App Key of the iOS app, used when VITE_AD_PROVIDER_IOS is `'levelplay'`. */
+  readonly VITE_LEVELPLAY_APP_KEY_IOS?: string
+  /** LevelPlay interstitial ad unit ID of the iOS app. */
+  readonly VITE_LEVELPLAY_INTERSTITIAL_ID_IOS?: string
   /** Supabase project URL. Accounts, sync and group workouts are disabled when unset. */
   readonly VITE_SUPABASE_URL?: string
   /** Supabase anon (publishable) key. */

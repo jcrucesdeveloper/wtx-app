@@ -42,8 +42,9 @@ function adsAvailable(): boolean {
 }
 
 /**
- * The networks that stand in for AdMob while it can't serve (Android only,
- * picked with `VITE_AD_PROVIDER`). Each is an app plugin with the same three
+ * The networks that stand in for AdMob while it can't serve, picked per app
+ * with `VITE_AD_PROVIDER` (Android: startio or levelplay) and
+ * `VITE_AD_PROVIDER_IOS` (iOS: levelplay). Each is an app plugin with the same three
  * calls: initialize once, preload an interstitial, show it.
  * AdMob's SDK still runs Google's consent form (UMP) either way, so the
  * consent flow and the "Ad privacy settings" row don't change.
@@ -59,7 +60,9 @@ const Startio = registerPlugin<
 >('WtxStartio')
 
 /**
- * Unity LevelPlay mediation (`levelplay`). Native side: android/.../LevelPlayPlugin.java.
+ * Unity LevelPlay mediation (`levelplay`). Native side: android/.../LevelPlayPlugin.java
+ * and ios/App/App/LevelPlayPlugin.swift.
+ * Each app has its own App Key and ad unit in the dashboard.
  * LevelPlay has no "test ads" switch in the SDK: to get test ads on a phone,
  * add it as a test device in the LevelPlay dashboard.
  */
@@ -71,7 +74,11 @@ type AltProvider = 'startio' | 'levelplay'
 
 /** The stand-in network serving this app's interstitial, or null for AdMob. */
 function altProvider(): AltProvider | null {
-  if (Capacitor.getPlatform() !== 'android') return null
+  const platform = Capacitor.getPlatform()
+  if (platform === 'ios') {
+    return import.meta.env.VITE_AD_PROVIDER_IOS === 'levelplay' ? 'levelplay' : null
+  }
+  if (platform !== 'android') return null
   const provider = import.meta.env.VITE_AD_PROVIDER
   return provider === 'startio' || provider === 'levelplay' ? provider : null
 }
@@ -92,9 +99,15 @@ async function initAltNetwork(): Promise<void> {
       testing: AD_TEST_MODE,
     })
   } else if (provider === 'levelplay') {
+    const ios = Capacitor.getPlatform() === 'ios'
     await LevelPlay.initialize({
-      appKey: import.meta.env.VITE_LEVELPLAY_APP_KEY ?? '',
-      adUnitId: import.meta.env.VITE_LEVELPLAY_INTERSTITIAL_ID ?? '',
+      appKey:
+        (ios ? import.meta.env.VITE_LEVELPLAY_APP_KEY_IOS : import.meta.env.VITE_LEVELPLAY_APP_KEY) ??
+        '',
+      adUnitId:
+        (ios
+          ? import.meta.env.VITE_LEVELPLAY_INTERSTITIAL_ID_IOS
+          : import.meta.env.VITE_LEVELPLAY_INTERSTITIAL_ID) ?? '',
     })
   }
 }
