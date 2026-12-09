@@ -7,7 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 
 /**
  * "Remove ads": a one-time purchase through RevenueCat (StoreKit / Play Billing).
- * Its entitlement, `premium`, is also what a manual grant in the RevenueCat
+ * Its entitlement (`ENTITLEMENT`) is also what a manual grant in the RevenueCat
  * dashboard gives, to a signed-in user's WTX account ID.
  *
  * No account is needed to buy. RevenueCat only starts once there's a reason:
@@ -18,7 +18,7 @@ import { useAuthStore } from '@/stores/auth'
  * The answer is kept in the ads store (`adsRemoved`, saved on the device), so
  * it holds offline and ads stop the moment a purchase goes through.
  */
-const ENTITLEMENT = 'premium'
+const ENTITLEMENT = 'wtx_workout_tracker_planner_pro'
 
 function apiKey(): string {
   const platform = Capacitor.getPlatform()
