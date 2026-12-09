@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 
 type Info = { entitlements: { active: Record<string, unknown> } }
 const info = (premium: boolean): Info => ({
-  entitlements: { active: premium ? { premium: {} } : {} },
+  entitlements: { active: premium ? { wtx_workout_tracker_planner_pro: {} } : {} },
 })
 
 const rc = vi.hoisted(() => ({
