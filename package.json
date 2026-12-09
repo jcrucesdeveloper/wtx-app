@@ -33,6 +33,7 @@
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/share": "^8.0.2",
     "@lucide/vue": "^1.41.0",
+    "@revenuecat/purchases-capacitor": "^15.1.0",
     "@sentry/vue": "^11.0.0",
     "@supabase/supabase-js": "^2.117.1",
     "chart.js": "4.5.1",

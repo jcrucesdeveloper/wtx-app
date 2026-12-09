@@ -1153,6 +1153,7 @@
             "Reports and blocks: if you report content or block someone, we keep who reported or blocked whom, what was reported and why, so we can review it and enforce our Terms.",
             "Usage events: the app records a few events (such as app opened, account created, routine created, workout finished, room created or joined, workout shared, kudos given, person followed, rating requested, workout image shared and \"get the app\" tapped) with the platform, the app version and the time. If you first opened WTX from a tagged link (for example, the link on one of our social media profiles, or a link someone shared with you), the event also carries a short label for that kind of link, such as \"tiktok\" or \"share-routine\"; it says where the visit came from, not who shared it. If you're signed in, the event is linked to your account; if not, it isn't linked to any account. We use these only to understand which features are used and to improve WTX.",
             "Crash reports: when the app crashes or hits an unexpected error, a report is sent to Sentry with technical details: the error and where it happened in the code, the app version, your device and system type, the screen you were on and the app's last actions before the error. We don't add your email or display name to these reports, and we don't record your screen.",
+            "Purchases: if you buy \"Remove ads\" or restore it, the app store handles the payment and we never see your card details. RevenueCat checks the purchase with the store and keeps a record of it: an ID (your WTX account ID if you're signed in, otherwise a random ID created when you tap buy or restore), the product, price, currency, store, country and purchase dates. We use it only to know that ads are removed for you.",
             "Advertising: Google AdMob shows ads in WTX, for example after you finish a workout. To do this, Google's software in the app may collect your device's advertising identifier, your IP address and the approximate location derived from it, device information and how you interact with ads. Where the law requires it (for example in the European Economic Area, the United Kingdom and Switzerland), Google's consent form asks whether ads may be personalized. On iPhone and iPad, Apple asks whether WTX may track you; if you say no, your advertising identifier isn't shared. Ads may still be shown without personalization. Google explains how it uses this data at policies.google.com/technologies/partner-sites. On Android, ads may instead come from Start.io. Its software in the app collects your advertising identifier, your IP address and the approximate location derived from it or from nearby Wi-Fi, device and network information (such as model, operating system, carrier, Wi-Fi, language and time zone), whether certain other apps are installed, and how you interact with ads. Start.io may combine this with data from other sources and share it with its advertising partners to show personalized ads. It explains this, and how to opt out, at start.io/policy/privacy-policy. On Android, ads may also come from Unity LevelPlay (Unity Technologies), which picks an ad from Unity Ads and other ad networks it works with. Its software in the app collects your advertising identifier, your IP address and the approximate location derived from it, device and network information, and how you interact with ads, and passes them to the network whose ad is shown. It respects your answer to Google's consent form. Unity explains this at unity.com/legal/game-player-and-app-user-privacy-policy."
           ]
         },
@@ -1184,6 +1185,7 @@
             "Start.io (Start.io Inc.): showing and measuring ads on Android, under its own privacy policy.",
             "Unity LevelPlay (Unity Technologies): choosing, showing and measuring ads on Android, under its own privacy policy.",
             "Sentry (Functional Software, Inc.): crash and error diagnostics.",
+            "RevenueCat (RevenueCat, Inc.): checking and keeping a record of in-app purchases.",
             "Apple and Google as app stores: they distribute WTX and process data such as downloads under their own policies.",
             "These providers may store data outside Chile, including in the United States. We use providers that commit to adequate safeguards, such as standard contractual clauses, and we give each one only what it needs. We may also disclose data when the law requires it or to protect someone's safety. We don't sell or rent your personal data."
           ]
@@ -1304,6 +1306,12 @@
     "title": "Settings",
     "removeAds": "Remove ads forever",
     "removeAdsHint": "One-time payment. No subscriptions, no ads, ever.",
+    "openingStore": "Opening the store…",
+    "restorePurchase": "Restore purchase",
+    "restoreNone": "No purchase to restore on this store account.",
+    "purchaseFailed": "The purchase didn't go through. Try again.",
+    "adsRemoved": "Ads removed",
+    "adsRemovedHint": "Thanks for supporting WTX.",
     "theme": "Theme",
     "themeHint": "Native follows your device's setting.",
     "accentColor": "Accent color",

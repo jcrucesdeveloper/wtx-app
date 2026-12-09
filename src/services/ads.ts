@@ -171,7 +171,8 @@ function applyConsentInfo(consent: AdmobConsentInfo) {
 export const AdService = {
   /** Runs the Mobile Ads SDK init, consent (UMP), and iOS ATT flows. Call once at startup. */
   initAds(): Promise<void> {
-    if (!adsAvailable()) return Promise.resolve()
+    // Ads removed: no SDK, so no consent form or tracking prompt either.
+    if (!adsAvailable() || useAdsStore().adsRemoved) return Promise.resolve()
     if (!initPromise) initPromise = doInit()
     return initPromise
   },

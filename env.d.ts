@@ -22,6 +22,10 @@ interface ImportMetaEnv {
   readonly VITE_LEVELPLAY_APP_KEY?: string
   /** LevelPlay interstitial ad unit ID (LevelPlay dashboard -> Ad units), used with `'levelplay'`. */
   readonly VITE_LEVELPLAY_INTERSTITIAL_ID?: string
+  /** RevenueCat public SDK key for the Android app ("Remove ads"). The purchase is hidden when unset. */
+  readonly VITE_REVENUECAT_ANDROID_KEY?: string
+  /** RevenueCat public SDK key for the iOS app ("Remove ads"). The purchase is hidden when unset. */
+  readonly VITE_REVENUECAT_IOS_KEY?: string
   /** Supabase project URL. Accounts, sync and group workouts are disabled when unset. */
   readonly VITE_SUPABASE_URL?: string
   /** Supabase anon (publishable) key. */
