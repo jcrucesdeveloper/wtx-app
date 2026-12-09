@@ -1,4 +1,4 @@
-import { NAME_MAX } from '@/lib/profileFields'
+import { NAME_MAX, NAME_MIN, isValidDisplayName } from '@/lib/profileFields'
 import { containsBlockedTerms } from '@/lib/contentFilter'
 
 /**
@@ -14,7 +14,12 @@ export const PASSWORD_MAX_BYTES = 72
 /** The longest address SMTP allows. */
 export const EMAIL_MAX = 254
 
-export const RULE_PARAMS = { min: PASSWORD_MIN, max: NAME_MAX, maxPassword: PASSWORD_MAX_BYTES }
+export const RULE_PARAMS = {
+  min: PASSWORD_MIN,
+  max: NAME_MAX,
+  nameMin: NAME_MIN,
+  maxPassword: PASSWORD_MAX_BYTES,
+}
 
 /** Loose on purpose: something@something.tld. Supabase does the strict check. */
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -38,7 +43,8 @@ export function passwordError(password: string, isNew: boolean): string {
 
 export function nameError(name: string): string {
   const value = name.trim()
-  if (value.length < 1 || value.length > NAME_MAX) return 'auth.errors.nameRequired'
+  if (!value) return 'auth.errors.nameEmpty'
+  if (!isValidDisplayName(value)) return 'auth.errors.nameRequired'
   // The server would quietly swap a filtered name for a neutral one; say so up front instead.
   if (containsBlockedTerms(value)) return 'social.moderation.filter.name'
   return ''

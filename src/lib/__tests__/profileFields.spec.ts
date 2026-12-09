@@ -3,13 +3,37 @@ import { BIO_MAX, NAME_MAX, isValidBio, isValidDisplayName } from '../profileFie
 import { colorForId, memberColor } from '../memberColors'
 
 describe('profile fields', () => {
-  it('accepts a 1–24 character name once trimmed', () => {
+  it('accepts a name of up to 24 characters once trimmed', () => {
     expect(isValidDisplayName('Ana')).toBe(true)
     expect(isValidDisplayName('  Ana  ')).toBe(true)
     expect(isValidDisplayName('a'.repeat(NAME_MAX))).toBe(true)
     expect(isValidDisplayName('')).toBe(false)
     expect(isValidDisplayName('   ')).toBe(false)
     expect(isValidDisplayName('a'.repeat(NAME_MAX + 1))).toBe(false)
+  })
+
+  it('needs at least 2 letters or numbers', () => {
+    for (const bad of ['.', '..', '-_-', "'", 'a', 'A.'])
+      expect(isValidDisplayName(bad)).toBe(false)
+    for (const ok of ['Jo', 'B2', '42']) expect(isValidDisplayName(ok)).toBe(true)
+  })
+
+  it("allows names in any language with spaces and . _ - ' only", () => {
+    for (const ok of [
+      'José Muñoz',
+      "D'Angelo",
+      'ana_fit',
+      'Jean-Luc',
+      'J. Cruces',
+      'Zoë',
+      '李明',
+      'Ольга',
+    ]) {
+      expect(isValidDisplayName(ok)).toBe(true)
+    }
+    for (const bad of ['ana💪', 'ana@gym', '<b>hi</b>', 'a/b', 'hey!!', 'tab	here']) {
+      expect(isValidDisplayName(bad)).toBe(false)
+    }
   })
 
   it('allows an empty bio and caps it at the column limit', () => {

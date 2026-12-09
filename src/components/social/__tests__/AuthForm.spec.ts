@@ -47,7 +47,7 @@ describe('AuthForm', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(text('auth-name-error')).toBe('Enter a name (up to 24 characters).')
+    expect(text('auth-name-error')).toBe('Enter a name.')
     expect(text('auth-email-error')).toBe('Enter your email.')
     expect(text('auth-password-error')).toBe('Enter your password.')
     expect(text('consent-error')).toContain('16 or older')

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import { useAuthStore } from '@/stores/auth'
 import { BIO_MAX, NAME_MAX, isValidBio, isValidDisplayName } from '@/lib/profileFields'
+import { RULE_PARAMS } from '@/lib/authFields'
 import { containsBlockedTerms } from '@/lib/contentFilter'
 
 const props = defineProps<{ open: boolean }>()
@@ -68,6 +69,9 @@ async function save() {
         <span class="field__label">{{ t('account.displayName') }}</span>
         <input v-model="name" :maxlength="NAME_MAX" autocomplete="nickname" />
         <span v-if="nameBlocked" class="error">{{ t('social.moderation.filter.name') }}</span>
+        <span v-else-if="!isValidDisplayName(name)" class="error">
+          {{ t('auth.errors.nameRequired', RULE_PARAMS) }}
+        </span>
       </label>
 
       <label class="field">
