@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Play, Sparkles, TriangleAlert, Vibrate, Volume2, VolumeX } from '@lucide/vue'
+import { Play, TriangleAlert, Vibrate, Volume2, VolumeX } from '@lucide/vue'
 import AppPage from '@/components/AppPage.vue'
 import HeaderLink from '@/components/ui/HeaderLink.vue'
 import ColorPicker from '@/components/ColorPicker.vue'
@@ -14,6 +14,7 @@ import AccountSection from '@/components/social/AccountSection.vue'
 import DeleteAccountRow from '@/components/social/DeleteAccountRow.vue'
 import SettingsGroup from '@/components/settings/SettingsGroup.vue'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
+import RemoveAdsCard from '@/components/settings/RemoveAdsCard.vue'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
 import { cleanSectionName, useRoutinesStore } from '@/stores/routines'
@@ -23,6 +24,7 @@ import { useLocaleStore } from '@/stores/locale'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useAdsStore } from '@/stores/ads'
 import { AdService } from '@/services/ads'
+import { premiumAvailable } from '@/services/premium'
 import { NotificationService } from '@/services/notifications'
 import { RestSoundService } from '@/services/restSound'
 import { sessionDateStrs } from '@/lib/sessionDates'
@@ -183,16 +185,8 @@ function contactSupport() {
   window.location.href = supportHref
 }
 
-/**
- * Hides the "Remove ads" purchase card until a real In-App Purchase flow exists.
- * App Review rejects a tappable price that does nothing (guideline 2.1), and a
- * working one must go through StoreKit / Play Billing (guideline 3.1.1) — not a
- * web checkout. Flip to `true` only once `onRemoveAdsClick` starts a real IAP.
- */
-const REMOVE_ADS_PURCHASE_ENABLED = false
-
-/** No-op until an IAP flow is wired up; the card is hidden by the flag above. */
-function onRemoveAdsClick() {}
+/** "Remove ads" sits on top, in apps that show ads and have RevenueCat set up. */
+const showRemoveAds = premiumAvailable()
 
 // Google's UMP requires a way to change ad consent later for users it asked
 // (EEA/UK/...); only native builds show ads, and the store stays false on web.
@@ -237,21 +231,7 @@ async function toggleReminders() {
     </template>
 
     <div class="stack">
-      <button
-        v-if="REMOVE_ADS_PURCHASE_ENABLED"
-        type="button"
-        class="cta"
-        @click="onRemoveAdsClick"
-      >
-        <span class="cta__icon">
-          <Sparkles :size="18" :stroke-width="2.25" />
-        </span>
-        <span class="cta__body">
-          <span class="cta__title">{{ t('settings.removeAds') }}</span>
-          <span class="cta__hint">{{ t('settings.removeAdsHint') }}</span>
-        </span>
-        <span class="cta__price">$2.99</span>
-      </button>
+      <RemoveAdsCard v-if="showRemoveAds" />
 
       <AccountSection />
 
@@ -433,66 +413,6 @@ async function toggleReminders() {
   flex-direction: column;
   gap: 24px;
   padding-top: 4px;
-}
-
-.cta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 14px 16px;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
-  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-background-soft));
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.cta:active {
-  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-background-soft));
-}
-
-.cta__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: #fff;
-  background: var(--color-accent);
-}
-
-.cta__body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.cta__title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-heading);
-}
-
-.cta__hint {
-  font-size: 12px;
-  opacity: 0.7;
-  margin-top: 2px;
-}
-
-.cta__price {
-  flex-shrink: 0;
-  padding: 6px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-  background: var(--color-accent);
 }
 
 /* All the accent colours on one line. */

@@ -8,6 +8,7 @@ import App from './App.vue'
 import router from './router'
 import { i18n } from './i18n'
 import { AdService } from './services/ads'
+import { initPremium } from './services/premium'
 import { initCrashReporting } from './services/crashReporting'
 import { setAnalyticsProvider, track } from './services/analytics'
 import { supabaseAnalytics } from './services/supabaseAnalytics'
@@ -45,7 +46,7 @@ app.mount('#app')
 
 // Accounts are optional: this restores a stored session (and starts sync) if there is one.
 const auth = useAuthStore()
-void auth.init()
+const authReady = auth.init()
 // Created up front so it can follow the active session's sets during a group workout.
 useRoomStore()
 // The ongoing "workout in progress" notification (Android), kept in step with the active session.
@@ -69,6 +70,7 @@ CapacitorApp.addListener('appStateChange', ({ isActive }) => {
 })
 
 AdService.initAds()
+void initPremium(authReady)
 
 // On Android, back first closes the topmost open sheet/dialog, then routes back
 // through in-app history before exiting (no-op outside native).
