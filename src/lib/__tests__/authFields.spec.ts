@@ -38,9 +38,10 @@ describe('passwordError', () => {
 })
 
 describe('nameError', () => {
-  it('needs 1 to 24 characters once trimmed', () => {
-    expect(nameError('   ')).toBe('auth.errors.nameRequired')
+  it('asks for a name when empty, and flags one that breaks the rules', () => {
+    expect(nameError('   ')).toBe('auth.errors.nameEmpty')
     expect(nameError(' Ana ')).toBe('')
+    expect(nameError('.')).toBe('auth.errors.nameRequired')
     expect(nameError('a'.repeat(25))).toBe('auth.errors.nameRequired')
   })
 })
