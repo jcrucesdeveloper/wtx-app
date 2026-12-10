@@ -1,22 +1,26 @@
 ---
 name: release
-description: Bump the WTX version — set the new version in package.json and iOS, write changelog/X.Y.Z.txt from the commits since the last tag, copy it to src/changelog.txt, commit and tag vX.Y.Z on dev. Never pushes, never touches main, never builds. Use when the user says "release", "bump the version", "new version", "ship vX.Y.Z" or "tag a version".
+description: Bump the WTX version — set the new version in package.json and iOS, write changelog/X.Y.Z.txt from the commits since the last tag, copy it to src/changelog.txt, commit and tag vX.Y.Z on dev, then push only the tag. Never pushes a branch, never touches main, never builds. Use when the user says "release", "bump the version", "new version", "ship vX.Y.Z" or "tag a version".
 ---
 
 # Release WTX
 
-Four steps on `dev`: bump → changelog → copy into the app → commit and tag.
+Five steps on `dev`: bump → changelog → copy into the app → commit and tag →
+push the tag.
 The argument is the new version (`1.2.0`) or `major` / `minor` / `patch`.
 Without one, propose it from the commits (new features → minor, only fixes →
 patch) and confirm with the user.
 
-Never push, never merge into or switch to `main`, never build the app (the user
-does all of that).
+Never push a branch (`dev` or `main`), never merge into or switch to `main`,
+never build the app (the user does all of that). The only push is the tag in
+step 5, so other computers see which versions are taken.
 
 ## 0. Check first — stop and say why if any fail
 
 - On `dev`, and `git status --short` shows no tracked changes.
-- The tag `vX.Y.Z` doesn't exist yet (`git tag -l vX.Y.Z`).
+- The tag `vX.Y.Z` doesn't exist yet, here or on another computer: run
+  `git fetch --tags origin`, then `git tag -l vX.Y.Z` must print nothing.
+  If it's taken, propose the next free patch version.
 
 ## 1. Bump the version
 
@@ -58,4 +62,13 @@ git commit -m "Release vX.Y.Z"      # plus the session's Co-Authored-By line
 git tag -a vX.Y.Z -m "WTX vX.Y.Z"
 ```
 
-Then report: the version, the tag, and the changelog lines.
+## 5. Push the tag
+
+```sh
+git push origin vX.Y.Z
+```
+
+Only the tag ref: no branch moves, so nothing deploys. If the push fails, say so
+and leave the local tag.
+
+Then report: the version, the tag (and that it was pushed), and the changelog lines.
