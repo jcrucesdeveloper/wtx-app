@@ -7,9 +7,11 @@ import { i18n } from '@/i18n'
 
 const showAfterFinish = vi.hoisted(() => vi.fn<() => Promise<boolean>>(async () => true))
 const maybeAsk = vi.hoisted(() => vi.fn<(input: unknown) => Promise<boolean>>(async () => false))
+const offerRemoveAdsAfterAd = vi.hoisted(() => vi.fn<() => void>())
 
 vi.mock('@/services/ads', () => ({ AdService: { showAfterFinish } }))
 vi.mock('@/services/appReview', () => ({ AppReviewService: { maybeAsk } }))
+vi.mock('@/services/premium', () => ({ offerRemoveAdsAfterAd }))
 vi.mock('@/services/haptics', () => ({
   HapticsService: {
     heavy: vi.fn<() => Promise<void>>(),
@@ -61,7 +63,9 @@ async function mountFinishedWorkout() {
 describe('SessionCompleteView: the ad after Done', () => {
   beforeEach(() => {
     localStorage.clear()
-    showAfterFinish.mockClear()
+    showAfterFinish.mockReset()
+    showAfterFinish.mockResolvedValue(true)
+    offerRemoveAdsAfterAd.mockClear()
     maybeAsk.mockReset()
     maybeAsk.mockResolvedValue(false)
   })
@@ -85,5 +89,20 @@ describe('SessionCompleteView: the ad after Done', () => {
     await flushPromises()
 
     expect(showAfterFinish).not.toHaveBeenCalled()
+    expect(offerRemoveAdsAfterAd).not.toHaveBeenCalled()
+  })
+
+  it('offers removing ads only when an ad was really shown', async () => {
+    const first = await mountFinishedWorkout()
+    await first.wrapper.find('.done-btn').trigger('click')
+    await flushPromises()
+    expect(offerRemoveAdsAfterAd).toHaveBeenCalledTimes(1)
+
+    offerRemoveAdsAfterAd.mockClear()
+    showAfterFinish.mockResolvedValue(false)
+    const second = await mountFinishedWorkout()
+    await second.wrapper.find('.done-btn').trigger('click')
+    await flushPromises()
+    expect(offerRemoveAdsAfterAd).not.toHaveBeenCalled()
   })
 })
