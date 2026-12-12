@@ -1,39 +1,84 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { Check, Sparkles } from '@lucide/vue'
+import AppButton from '@/components/ui/AppButton.vue'
 import { useAdsStore } from '@/stores/ads'
-import { buyRemoveAds, removeAdsPrice, restoreRemoveAds } from '@/services/premium'
+import {
+  buyRemoveAds,
+  premiumStarted,
+  removeAdsOptions,
+  restoreRemoveAds,
+  type RemoveAdsOption,
+  type Tier,
+} from '@/services/premium'
 
 /**
  * The "Remove ads" purchase at the top of Configuration, or a thank-you once
  * it's bought (or granted). Only shown where `premiumAvailable()`.
+ *
+ * Closed, it's one card. Tapping it opens three tiers that all remove ads; the
+ * higher ones only support WTX more. Opening starts RevenueCat (a user action),
+ * so a logged-out user who never taps gets no RevenueCat ID. Where RevenueCat
+ * already runs (signed in, or after a purchase/restore) it opens straight away.
  */
 const { t } = useI18n()
 const { adsRemoved } = storeToRefs(useAdsStore())
 
-/** The store's localized price; empty until RevenueCat has started (see premium.ts). */
-const price = ref('')
-const busy = ref<'' | 'buy' | 'restore'>('')
+const TIER_LABEL: Record<Tier, string> = {
+  $rc_lifetime: 'settings.tierRemoveAds',
+  supporter: 'settings.tierSupport',
+  supporter_plus: 'settings.tierBigSupport',
+}
+
+const options = ref<RemoveAdsOption[]>([])
+const selected = ref<Tier | null>(null)
+const busy = ref<'' | 'open' | 'buy' | 'restore'>('')
 const message = ref('')
 
+const selectedPrice = computed(() => options.value.find((o) => o.id === selected.value)?.price)
+
+async function loadOptions() {
+  options.value = await removeAdsOptions()
+  selected.value = options.value[0]?.id ?? null
+}
+
 onMounted(async () => {
-  price.value = await removeAdsPrice()
+  if (!premiumStarted()) return
+  try {
+    await loadOptions()
+  } catch {
+    // Stays closed; tapping tries again and reports a failure.
+  }
 })
 
-async function buy() {
+async function open() {
   if (busy.value) return
+  busy.value = 'open'
+  message.value = ''
+  try {
+    await loadOptions()
+    if (!options.value.length) message.value = t('settings.purchaseFailed')
+  } catch (err) {
+    console.error('[premium] loading tiers failed', err)
+    message.value = t('settings.purchaseFailed')
+  } finally {
+    busy.value = ''
+  }
+}
+
+async function buy() {
+  if (busy.value || !selected.value) return
   busy.value = 'buy'
   message.value = ''
   try {
-    await buyRemoveAds()
+    await buyRemoveAds(selected.value)
   } catch (err) {
     console.error('[premium] purchase failed', err)
     message.value = t('settings.purchaseFailed')
   } finally {
     busy.value = ''
-    if (!price.value) price.value = await removeAdsPrice()
   }
 }
 
@@ -62,16 +107,48 @@ async function restore() {
   </div>
 
   <div v-else class="remove-ads">
-    <button type="button" class="cta" :disabled="!!busy" @click="buy">
+    <div v-if="options.length" class="cta cta--open">
+      <div class="cta__head">
+        <span class="cta__icon"><Sparkles :size="18" :stroke-width="2.25" /></span>
+        <span class="cta__body">
+          <span class="cta__title">{{ t('settings.removeAds') }}</span>
+          <span class="cta__hint">{{ t('settings.removeAdsHint') }}</span>
+        </span>
+      </div>
+
+      <div class="tiers" role="radiogroup" :aria-label="t('settings.removeAds')">
+        <label
+          v-for="option in options"
+          :key="option.id"
+          class="tier"
+          :class="{ 'tier--on': selected === option.id }"
+        >
+          <input v-model="selected" type="radio" name="remove-ads-tier" :value="option.id" />
+          <span class="tier__label">{{ t(TIER_LABEL[option.id]) }}</span>
+          <span class="tier__price">{{ option.price }}</span>
+        </label>
+      </div>
+      <p class="tiers__note">{{ t('settings.tiersNote') }}</p>
+
+      <AppButton variant="primary" block class="buy" :disabled="!!busy" @click="buy">
+        {{
+          busy === 'buy'
+            ? t('settings.openingStore')
+            : t('settings.buyFor', { price: selectedPrice })
+        }}
+      </AppButton>
+    </div>
+
+    <button v-else type="button" class="cta" :disabled="!!busy" @click="open">
       <span class="cta__icon"><Sparkles :size="18" :stroke-width="2.25" /></span>
       <span class="cta__body">
         <span class="cta__title">{{ t('settings.removeAds') }}</span>
         <span class="cta__hint">
-          {{ busy === 'buy' ? t('settings.openingStore') : t('settings.removeAdsHint') }}
+          {{ busy === 'open' ? t('settings.openingStore') : t('settings.removeAdsHint') }}
         </span>
       </span>
-      <span v-if="price" class="cta__price">{{ price }}</span>
     </button>
+
     <div class="remove-ads__foot">
       <p v-if="message" class="remove-ads__message" role="status">{{ message }}</p>
       <button type="button" class="remove-ads__restore" :disabled="!!busy" @click="restore">
@@ -103,7 +180,7 @@ async function restore() {
   cursor: pointer;
 }
 
-.cta:active:not(:disabled) {
+.cta:active:not(:disabled, .cta--open) {
   background: color-mix(in srgb, var(--color-accent) 16%, var(--color-background-soft));
 }
 
@@ -115,6 +192,18 @@ async function restore() {
   cursor: default;
   border-color: var(--color-border);
   background: var(--color-background-soft);
+}
+
+.cta--open {
+  flex-direction: column;
+  align-items: stretch;
+  cursor: default;
+}
+
+.cta__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .cta__icon {
@@ -152,14 +241,50 @@ async function restore() {
   margin-top: 2px;
 }
 
-.cta__price {
+.tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tier {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+  cursor: pointer;
+}
+
+.tier--on {
+  border-color: var(--color-accent);
+}
+
+.tier input {
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.tier__label {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+.tier__price {
   flex-shrink: 0;
-  padding: 6px 10px;
-  border-radius: 999px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  color: #fff;
-  background: var(--color-accent);
+  color: var(--color-heading);
+}
+
+.tiers__note {
+  font-size: 12px;
+  opacity: 0.7;
 }
 
 .remove-ads__foot {

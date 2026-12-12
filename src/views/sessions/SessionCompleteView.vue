@@ -11,6 +11,7 @@ import { HapticsService } from '@/services/haptics'
 import { celebrationTier } from '@/lib/celebration'
 import { AdService } from '@/services/ads'
 import { AppReviewService } from '@/services/appReview'
+import { offerRemoveAdsAfterAd } from '@/services/premium'
 import { useWorkoutShare } from '@/composables/useWorkoutShare'
 import TeamFinishCard from '@/components/social/TeamFinishCard.vue'
 import MemberSessionSheet from '@/components/social/MemberSessionSheet.vue'
@@ -60,7 +61,9 @@ async function onDone() {
   router.replace('/sessions')
   // A win is the moment to ask for a rating. An ad never stacks on that request —
   // it waits for the next finish — and neither blocks leaving the screen.
-  if (!(await AppReviewService.maybeAsk({ hadWin, totalSessions }))) void AdService.showAfterFinish()
+  if (await AppReviewService.maybeAsk({ hadWin, totalSessions })) return
+  // Right after an ad, History may offer removing ads (at most every two weeks).
+  if (await AdService.showAfterFinish()) offerRemoveAdsAfterAd()
 }
 
 const { cardData, caption: shareText } = useWorkoutShare(
