@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import AppPage from '@/components/AppPage.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import HistoryOverview from '@/components/session/HistoryOverview.vue'
+import RemoveAdsOffer from '@/components/settings/RemoveAdsOffer.vue'
 import { useSessionsStore } from '@/stores/sessions'
 
 const { t } = useI18n()
@@ -13,6 +14,7 @@ const sessions = useSessionsStore()
 
 <template>
   <AppPage :title="t('nav.history')">
+    <RemoveAdsOffer />
     <HistoryOverview v-if="sessions.list.length" />
 
     <div v-else class="empty">

@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { Check } from '@lucide/vue'
 import AppPage from '@/components/AppPage.vue'
 import PasswordInput from '@/components/PasswordInput.vue'
 import { openForgotPassword } from '@/components/social/AuthForm.vue'
 import { useAuthStore } from '@/stores/auth'
 import { isSupabaseConfigured } from '@/services/supabase'
-
-/** Same rule as sign-up (`AuthForm`) — and Supabase's default minimum. */
-const MIN_PASSWORD_LENGTH = 6
+import { PASSWORD_MIN, RULE_PARAMS, passwordError } from '@/lib/authFields'
 
 /**
  * Where the password recovery email lands (`resetPasswordForEmail`'s
@@ -22,8 +21,19 @@ const auth = useAuthStore()
 
 const state = ref<'checking' | 'form' | 'saving' | 'done' | 'expired' | 'invalid'>('checking')
 const password = ref('')
-const confirm = ref('')
 const error = ref('')
+const longEnough = computed(() => password.value.length >= PASSWORD_MIN)
+
+/** Same rules as sign-up. No "repeat password": the eye button shows what was typed. */
+function check() {
+  const key = passwordError(password.value, true)
+  error.value = key ? t(key, RULE_PARAMS) : ''
+}
+
+// Once an error shows, it updates as the password is fixed.
+watch(password, () => {
+  if (error.value) check()
+})
 
 onMounted(async () => {
   if (!isSupabaseConfigured) {
@@ -46,7 +56,7 @@ onMounted(async () => {
 
 function messageFor(e: unknown): string {
   const err = e as { code?: string; name?: string; message?: string }
-  if (err?.code === 'weak_password') return t('auth.errors.weakPassword')
+  if (err?.code === 'weak_password') return t('auth.errors.weakPassword', RULE_PARAMS)
   if (err?.code === 'same_password') return t('auth.reset.samePassword')
   if (err?.name === 'AuthSessionMissingError' || err?.code === 'session_not_found') {
     return t('auth.reset.expired')
@@ -55,20 +65,12 @@ function messageFor(e: unknown): string {
 }
 
 async function save() {
-  error.value = ''
-  if (password.value.length < MIN_PASSWORD_LENGTH) {
-    error.value = t('auth.errors.weakPassword')
-    return
-  }
-  if (password.value !== confirm.value) {
-    error.value = t('auth.reset.mismatch')
-    return
-  }
+  check()
+  if (error.value) return
   state.value = 'saving'
   try {
     await auth.updatePassword(password.value)
     password.value = ''
-    confirm.value = ''
     state.value = 'done'
   } catch (e) {
     error.value = messageFor(e)
@@ -103,21 +105,23 @@ function requestNewLink() {
     <form v-else class="form" novalidate @submit.prevent="save">
       <p class="hint">{{ t('auth.reset.hint') }}</p>
 
-      <label class="field">
-        <span class="field__label">{{ t('auth.reset.newPassword') }}</span>
+      <div class="field">
+        <label class="field__label" for="reset-password">{{ t('auth.reset.newPassword') }}</label>
         <PasswordInput
+          id="reset-password"
           v-model="password"
           autocomplete="new-password"
-          :placeholder="t('auth.passwordHint')"
+          required
+          :aria-invalid="!!error"
+          :aria-describedby="error ? 'reset-password-error' : 'reset-password-rule'"
+          @blur="password && check()"
         />
-      </label>
-
-      <label class="field">
-        <span class="field__label">{{ t('auth.reset.confirmPassword') }}</span>
-        <PasswordInput v-model="confirm" autocomplete="new-password" />
-      </label>
-
-      <p v-if="error" class="error">{{ error }}</p>
+        <p v-if="error" id="reset-password-error" class="error">{{ error }}</p>
+        <p v-else id="reset-password-rule" class="rule" :class="{ 'rule--met': longEnough }">
+          <Check :size="14" :stroke-width="3" aria-hidden="true" />
+          {{ t('auth.passwordHint', RULE_PARAMS) }}
+        </p>
+      </div>
 
       <button type="submit" class="primary" :disabled="state === 'saving'">
         {{ state === 'saving' ? t('auth.working') : t('auth.reset.save') }}
@@ -161,9 +165,35 @@ function requestNewLink() {
   color: var(--color-text);
 }
 
+.password-input :deep(input[aria-invalid='true']) {
+  border-color: var(--color-danger);
+}
+
 .error {
   font-size: 13px;
   color: var(--color-danger);
+}
+
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+/* Grey until the password is long enough, then a green tick. */
+.rule svg {
+  opacity: 0.35;
+}
+
+.rule--met {
+  color: var(--color-success);
+  opacity: 1;
+}
+
+.rule--met svg {
+  opacity: 1;
 }
 
 .primary {

@@ -1,2 +1,4 @@
-2026-12-08
-- On iPhone, a short ad may show after you finish a workout, at most once every few minutes
+2026-12-09
+- Remove ads forever with a one-time purchase in Configuration
+- Clearer sign-up and log-in: each problem shows under its field, the password rule ticks when met, and email typos like "gmial.com" get a fix
+- Display names need 2 to 24 letters or numbers

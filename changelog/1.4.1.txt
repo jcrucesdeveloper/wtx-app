@@ -1,0 +1,4 @@
+2026-12-09
+- Remove ads forever with a one-time purchase in Configuration
+- Clearer sign-up and log-in: each problem shows under its field, the password rule ticks when met, and email typos like "gmial.com" get a fix
+- Display names need 2 to 24 letters or numbers

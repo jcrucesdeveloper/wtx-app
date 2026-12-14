@@ -38,5 +38,11 @@ export const useAdsStore = defineStore('ads', () => {
    */
   const privacyOptionsRequired = ref(false)
 
-  return { adsRemoved, setAdsRemoved, privacyOptionsRequired }
+  /**
+   * The one-line "Remove ads" offer on History, raised right after an ad (see
+   * `offerRemoveAdsAfterAd`). Not persisted: it's for this moment only.
+   */
+  const removeAdsOffered = ref(false)
+
+  return { adsRemoved, setAdsRemoved, privacyOptionsRequired, removeAdsOffered }
 })

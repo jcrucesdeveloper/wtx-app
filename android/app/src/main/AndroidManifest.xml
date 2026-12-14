@@ -86,6 +86,8 @@
 
     <!-- Permissions -->
 
+    <!-- "Remove ads" one-time purchase (Play Billing via RevenueCat). -->
+    <uses-permission android:name="com.android.vending.BILLING" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- The ongoing workout notification (SessionNotificationService). -->
