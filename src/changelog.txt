@@ -1,4 +1,4 @@
-2026-12-09
-- Remove ads forever with a one-time purchase in Configuration
-- Clearer sign-up and log-in: each problem shows under its field, the password rule ticks when met, and email typos like "gmial.com" get a fix
-- Display names need 2 to 24 letters or numbers
+2026-12-13
+- Remove ads forever with a one-time payment, in three tiers: the higher ones just support WTX more
+- Restore a past "Remove ads" purchase from Settings
+- After an ad, a small note on History offers to remove ads (at most every two weeks, and it can be hidden)

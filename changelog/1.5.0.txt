@@ -1,0 +1,4 @@
+2026-12-13
+- Remove ads forever with a one-time payment, in three tiers: the higher ones just support WTX more
+- Restore a past "Remove ads" purchase from Settings
+- After an ad, a small note on History offers to remove ads (at most every two weeks, and it can be hidden)
