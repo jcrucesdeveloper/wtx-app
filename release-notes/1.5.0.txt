@@ -1,0 +1,15 @@
+<en-US>
+- Remove ads forever with a one-time payment, in three tiers: the higher ones just support WTX more
+- Restore a past "Remove ads" purchase from Settings
+- After an ad, a small note on History offers to remove ads (at most every two weeks, and you can hide it)
+</en-US>
+<es-419>
+- Quita los anuncios para siempre con un pago único, en tres niveles: los más altos solo apoyan más a WTX
+- Restaura una compra anterior de "Quitar anuncios" desde Ajustes
+- Después de un anuncio, una pequeña nota en Historial te ofrece quitar los anuncios (como máximo cada dos semanas, y puedes ocultarla)
+</es-419>
+<es-ES>
+- Quita los anuncios para siempre con un pago único, en tres niveles: los más altos solo apoyan más a WTX
+- Restaura una compra anterior de "Quitar anuncios" desde Ajustes
+- Después de un anuncio, una pequeña nota en Historial te ofrece quitar los anuncios (como máximo cada dos semanas, y puedes ocultarla)
+</es-ES>
