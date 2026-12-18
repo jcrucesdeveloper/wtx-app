@@ -73,6 +73,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/social/notifications',
+      name: 'notifications',
+      component: () => import('../views/social/NotificationsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/social/blocked',
       name: 'blocked',
       component: () => import('../views/social/BlockedView.vue'),
