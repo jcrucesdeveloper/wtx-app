@@ -26,6 +26,7 @@
     "nextUp": "Siguiente",
     "start": "Empezar",
     "notDoneYet": "Aún sin hacer",
+    "timesDone": "Hecha una vez | Hecha {count} veces",
     "edit": "Editar",
     "favorites": "Favoritas",
     "otherRoutines": "Otras rutinas"

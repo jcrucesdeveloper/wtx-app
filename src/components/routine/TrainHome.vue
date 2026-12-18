@@ -28,7 +28,8 @@ import { computeWeekStreak, sessionsThisWeek, streakRepair } from '@/lib/session
  *      or start the routine that is next in your rotation — the next one in a
  *      section's order after you trained one there, so a section is a program;
  *   3. your favourite routines, then your sections (if you made any), then
- *      every other one, each still one tap from starting;
+ *      every other one, each still one tap from starting — favourites and
+ *      the rest with the ones you do most first, each saying how often;
  *   4. the two ways to add a routine, as labelled buttons where the list ends.
  * Managing the list (reorder, favourite, sort into sections, delete) is a
  * mode you enter with "Edit", so the everyday screen carries no handles,
@@ -91,7 +92,8 @@ const weekLine = computed(() => {
 const items = computed(() =>
   routines.list.map((routine) => {
     const result = parseTemplateText(routine.rawText)
-    const last = sessions.list.find((s) => s.routineId === routine.id)
+    const done = sessions.list.filter((s) => s.routineId === routine.id)
+    const last = done[0]
     const lastLabel = last
       ? new Date(last.addedAt).toLocaleDateString(locale.value, {
           weekday: 'short',
@@ -116,6 +118,7 @@ const items = computed(() =>
           ].join(' · ')
         : t('routines.parseError'),
       lastAt: last?.addedAt,
+      timesDone: done.length,
     }
   }),
 )
@@ -148,8 +151,11 @@ interface Group {
   section?: RoutineSection
 }
 
+/** Most done first; a tie keeps the order you gave the list. */
+const byUse = (list: typeof rows.value) => [...list].sort((a, b) => b.timesDone - a.timesDone)
+
 const groups = computed<Group[]>(() => {
-  const favorites = rows.value.filter((item) => item.favorite)
+  const favorites = byUse(rows.value.filter((item) => item.favorite))
   const sectionIds = new Set(routines.sections.map((s) => s.id))
   const sectionGroups = routines.sections.map((section) => ({
     key: section.id,
@@ -157,8 +163,8 @@ const groups = computed<Group[]>(() => {
     items: items.value.filter((item) => item.sectionId === section.id),
     section,
   }))
-  const others = rows.value.filter(
-    (item) => !item.favorite && (!item.sectionId || !sectionIds.has(item.sectionId)),
+  const others = byUse(
+    rows.value.filter((item) => !item.favorite && (!item.sectionId || !sectionIds.has(item.sectionId))),
   )
   // The whole section's heading and its Edit button sit on the first group.
   if (!favorites.length && !sectionGroups.length) return [{ key: 'all', title: t('routines.title'), items: others }]
@@ -453,6 +459,12 @@ function openSectionSheet(id: string | null) {
                 :style="{ background: item.sectionColor }"
               />
               {{ item.name }}
+              <span
+                v-if="item.timesDone"
+                class="row__count"
+                :title="t('train.timesDone', { count: item.timesDone }, item.timesDone)"
+                >{{ item.timesDone }}×</span
+              >
             </span>
             <span class="row__meta">{{ item.meta }}</span>
           </RouterLink>
@@ -850,6 +862,19 @@ function openSectionSheet(id: string | null) {
 
 .row__meta {
   font-size: 13px;
+}
+
+/* How often it's been done: quiet, beside the name, never another accent. */
+.row__count {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 2px;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-heading) 8%, transparent);
 }
 
 /* Still one tap to start any routine, without a second accent on the screen. */
