@@ -146,6 +146,43 @@ do $$ begin
 end $$;
 reset role;
 
+-- 7b. Partner rooms: someone you follow both ways sees your open room on
+--     Friends; a one-way follower, a private room and your own room don't show.
+select t.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+create temp table pr on commit preserve rows as select * from public.create_room('Legs A', 'Leg day', 'kg');
+grant select on pr to authenticated;
+select public.create_room('Arms A', 'Arm day', 'kg', true);
+reset role;
+select t.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ begin
+  assert (select count(*) from public.get_partner_rooms()) = 1, 'partner room missing, or the private one shows';
+  assert (select partner_names from public.get_partner_rooms()) = '{Ana}', 'who is in it is wrong';
+  assert (select member_count from public.get_partner_rooms()) = 1, 'member count wrong';
+  perform t.ok('a mutual follow sees the open room, not the private one');
+  perform public.join_room((select code from pr));
+  assert (select count(*) from public.get_partner_rooms()) = 0, 'a room you are in shows as a partner room';
+  perform t.ok('a room you are already in is left out');
+end $$;
+reset role;
+insert into public.follows (follower_id, followee_id) values
+  ('cccccccc-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001');
+select t.as_user('cccccccc-0000-0000-0000-000000000003');
+do $$ begin
+  assert (select count(*) from public.get_partner_rooms()) = 0, 'a one-way follower sees the room';
+  perform t.ok('following someone who does not follow back shows nothing');
+end $$;
+reset role;
+insert into public.follows (follower_id, followee_id) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000003');
+select t.as_user('cccccccc-0000-0000-0000-000000000003');
+do $$ begin
+  assert (select partner_names from public.get_partner_rooms()) = '{Ana}', 'only your partners are named';
+  assert (select member_count from public.get_partner_rooms()) = 2, 'member count wrong';
+  perform t.ok('following back shows the room, naming only your partners in it');
+end $$;
+reset role;
+delete from public.follows where 'cccccccc-0000-0000-0000-000000000003' in (follower_id, followee_id);
+
 -- 8. Word filter on profile edits (runs as the caller through private).
 select t.as_user('bbbbbbbb-0000-0000-0000-000000000002');
 update public.profiles set bio = 'Leg day forever' where id = auth.uid();

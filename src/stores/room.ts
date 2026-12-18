@@ -569,8 +569,11 @@ export const useRoomStore = defineStore('room', () => {
     if (isConflict(verdict)) throw new RoomError(verdict)
   }
 
-  /** Creates a room from a library routine, with this user as host. */
-  async function create(routineId: string): Promise<RoomRow> {
+  /**
+   * Creates a room from a library routine, with this user as host. A private
+   * room never shows on partners' Friends tab; joining is by code only.
+   */
+  async function create(routineId: string, opts: { private?: boolean } = {}): Promise<RoomRow> {
     assertFreeForNewRoom()
     const routines = useRoutinesStore()
     const routine = routines.getById(routineId)
@@ -581,6 +584,7 @@ export const useRoomStore = defineStore('room', () => {
       p_routine_wtt: routine.rawText,
       p_routine_name: parsed.template.name || routine.filename.replace(/\.wtt$/i, ''),
       p_unit: parsed.template.unit ?? null,
+      ...(opts.private ? { p_private: true } : {}),
     })
     if (error || !data?.id) throw toRoomError(error)
     await open(data.id)

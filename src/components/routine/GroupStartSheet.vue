@@ -26,11 +26,16 @@ const needsSignIn = computed(() => !isSupabaseConfigured || !auth.isLoggedIn)
 
 const creating = ref(false)
 const failed = ref('')
+/** Off: partners see the room on Friends and can join from there. On: only the code gets you in. */
+const privateRoom = ref(false)
 
 watch(
   () => props.open,
   (open) => {
-    if (open) failed.value = ''
+    if (open) {
+      failed.value = ''
+      privateRoom.value = false
+    }
   },
 )
 
@@ -49,7 +54,7 @@ async function confirm() {
   creating.value = true
   failed.value = ''
   try {
-    const created = await room.create(props.routineId)
+    const created = await room.create(props.routineId, { private: privateRoom.value })
     emit('update:open', false)
     router.push({ name: 'room-lobby', params: { id: created.id } })
   } catch (e) {
@@ -65,6 +70,26 @@ async function confirm() {
     <div class="sheet">
       <p class="sheet__body">{{ t('room.confirm.body', { name }) }}</p>
       <p v-if="needsSignIn" class="sheet__hint">{{ t('room.confirm.signInHint') }}</p>
+      <div v-else class="private">
+        <span class="private__text">
+          <span class="private__label">{{ t('room.confirm.private') }}</span>
+          <span class="private__hint">
+            {{ privateRoom ? t('room.confirm.privateOn') : t('room.confirm.privateOff') }}
+          </span>
+        </span>
+        <button
+          type="button"
+          class="switch"
+          role="switch"
+          data-test="private-switch"
+          :aria-checked="privateRoom"
+          :aria-label="t('room.confirm.private')"
+          :disabled="creating"
+          @click="privateRoom = !privateRoom"
+        >
+          <i />
+        </button>
+      </div>
       <p v-if="failed" class="sheet__error" role="alert">{{ failed }}</p>
       <div class="sheet__actions">
         <AppButton size="lg" :disabled="creating" @click="close">
@@ -101,6 +126,71 @@ async function confirm() {
 .sheet__hint {
   font-size: 13px;
   opacity: 0.75;
+}
+
+.private {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.private__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.private__label {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+.private__hint {
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+/* The same switch as Settings. */
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 52px;
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-background-mute);
+  box-shadow: inset 0 0 0 1px var(--color-border-hover);
+  cursor: pointer;
+}
+
+.switch i {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-text);
+}
+
+.switch[aria-checked='true'] {
+  background: var(--color-heading);
+  box-shadow: none;
+}
+
+.switch[aria-checked='true'] i {
+  transform: translateX(20px);
+  background: var(--color-background);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch i {
+    transition: transform 0.16s ease-out;
+  }
 }
 
 .sheet__error {
