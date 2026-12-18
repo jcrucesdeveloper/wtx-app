@@ -14,6 +14,13 @@ export default defineConfig({
   plugins: [
     vue(),
     vueDevTools(),
+    // Stamps the version into index.html, so a native release can check that
+    // the web bundle it packs is the current one (android/app/build.gradle).
+    {
+      name: 'wtx-version-meta',
+      transformIndexHtml: (html) =>
+        html.replace('</head>', `  <meta name="wtx-version" content="${pkg.version}">\n  </head>`),
+    },
   ],
   resolve: {
     alias: {

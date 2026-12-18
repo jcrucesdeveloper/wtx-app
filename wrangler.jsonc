@@ -1,0 +1,10 @@
+// Serves the built app (dist/) as static assets. Without this file, wrangler
+// tries to set the project up on its own and fails.
+{
+  "name": "wtx-app",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
