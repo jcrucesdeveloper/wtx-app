@@ -62,6 +62,14 @@ if (buildsRelease && dotEnv['VITE_ADS_ANDROID'] == 'true' && dotEnv['VITE_AD_PRO
         (!dotEnv['VITE_LEVELPLAY_APP_KEY'] || !dotEnv['VITE_LEVELPLAY_INTERSTITIAL_ID'])) {
     throw new GradleException("Android ads use LevelPlay (VITE_AD_PROVIDER=levelplay) but VITE_LEVELPLAY_APP_KEY or VITE_LEVELPLAY_INTERSTITIAL_ID is empty, so no ad would ever load. Add both from the LevelPlay dashboard to .env.production.local.")
 }
+// The app itself is the web bundle copied into assets/public. Vite stamps its
+// index.html with the package.json version; a release whose bundle carries an
+// older one would ship old code (and an old "What's new") under a new version.
+def webIndex = file('src/main/assets/public/index.html')
+def webVersion = webIndex.exists() ? ((webIndex.text =~ /<meta name="wtx-version" content="([^"]*)">/).with { it.find() ? it.group(1) : 'none' }) : 'missing'
+if (buildsRelease && webVersion != appVersionName) {
+    throw new GradleException("The web bundle in android/app/src/main/assets/public is version ${webVersion}, but the app is ${appVersionName}. Rebuild the web app and copy it into the Android project before building a release.")
+}
 
 android {
     namespace = "com.wtxworkout.app"
