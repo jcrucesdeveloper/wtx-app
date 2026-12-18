@@ -96,18 +96,19 @@ function todayLocal(): string {
  * empty row per planned set, ghosted as a "last time" placeholder set by set
  * (warm-ups from warm-ups, working sets from working sets, in order).
  *
- * Each exercise is looked up in `lastSession` — the last time this routine
- * was done — by name; a routine with the same exercise twice matches its
- * first to that session's first, its second to the second. When the
- * exercise isn't there (added to the routine since, or skipped that day),
- * `lastLogged` supplies the last time it was logged anywhere. Without
- * either, the routine's own plan is the placeholder.
+ * Each exercise shows the last time it was logged anywhere (`lastLogged`),
+ * whichever routine that was in: the newest numbers for the lift are the
+ * ones to beat. A routine with the same exercise twice matches its first to
+ * that session's first, its second to the second. When it can't be used
+ * (never logged, or last logged by time instead of reps), `lastSession`, the
+ * last time this routine was done, supplies it. Without either, the
+ * routine's own plan is the placeholder.
  */
 export function draftFromTemplate(
   template: WorkoutTemplate,
   templateFilename: string,
   lastSession?: WorkoutSession,
-  lastLogged?: (name: string) => WorkoutSessionExercise | undefined,
+  lastLogged?: (name: string, occurrence: number) => WorkoutSessionExercise | undefined,
 ): SessionDraft {
   const seen = new Map<string, number>()
   const exercises: SessionExerciseDraft[] = template.exercises.map((exercise) => {
@@ -123,7 +124,7 @@ export function draftFromTemplate(
     const sameRoutine = lastSession?.exercises.filter((e) => e.name.trim().toLowerCase() === key)[
       occurrence
     ]
-    const last = usable(sameRoutine) ?? usable(lastLogged?.(exercise.name))
+    const last = usable(lastLogged?.(exercise.name, occurrence)) ?? usable(sameRoutine)
     const lastWorking = last?.workingSets ?? []
     const lastWarmup = last?.warmupSets ?? []
 

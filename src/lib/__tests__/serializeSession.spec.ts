@@ -244,7 +244,7 @@ Bench Press | 1x8 | 70
     ])
   })
 
-  it('falls back to the last time anywhere for an exercise missing from, or skipped in, the last session', () => {
+  it('uses the last time anywhere, even when the routine was done since, and the routine as fallback', () => {
     const template = WorkoutParser.parseTemplate(`# Push Day
 unit: kg
 
@@ -269,15 +269,41 @@ Fly | 1x12 | 14
 Bench Press | 1x8 | 90
 1 | 90 | 3
 `)
-    const lastLogged = (name: string) => elsewhere.exercises.find((e) => e.name === name)
+    const lastLogged = (name: string) =>
+      name === 'Bench Press' ? undefined : elsewhere.exercises.find((e) => e.name === name)
 
     const draft = draftFromTemplate(template, 'push-day.wtt', lastSession, lastLogged)
     const sets = draft.exercises.map((e) => e.loggedSets[0]!)
     expect(sets.map((s) => [s.ghostWeight, s.ghostReps, s.ghostFromLast])).toEqual([
-      [80, 8, true], // the routine's own last session wins over a newer one elsewhere
-      [10, 9, true], // not in the last session
-      [14, 11, true], // in it, but skipped
+      [80, 8, true], // nothing usable anywhere: the routine's own last session
+      [10, 9, true], // not in the routine's last session
+      [14, 11, true], // in it, but the newest numbers are from elsewhere
     ])
+  })
+
+  it("prefers the exercise's newest numbers over the routine's own last session", () => {
+    const template = WorkoutParser.parseTemplate(`# Push Day
+unit: kg
+
+Bench Press | reps 1x8 | 60
+`)
+    const lastSession = WorkoutParser.parseSession(`# Push Day - 2026-09-01
+unit: kg
+
+Bench Press | 1x8 | 80
+1 | 80 | 8
+`)
+    const newer = WorkoutParser.parseSession(`# Chest - 2026-09-03
+unit: kg
+
+Bench Press | 1x8 | 90
+1 | 90 | 3
+`)
+    const draft = draftFromTemplate(template, 'push-day.wtt', lastSession, (name) =>
+      newer.exercises.find((e) => e.name === name),
+    )
+    expect(draft.exercises[0]!.loggedSets[0]!.ghostWeight).toBe(90)
+    expect(draft.exercises[0]!.loggedSets[0]!.ghostReps).toBe(3)
   })
 
   it("falls back to the routine's plan when the exercise was never logged", () => {

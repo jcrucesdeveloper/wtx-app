@@ -45,18 +45,21 @@ export function findLastSessionForRoutine(
 /**
  * The most recent time an exercise was logged, in any routine — matched by
  * name the way "last time" prefill matches everywhere (trimmed, case-insensitive).
+ * `occurrence` picks among repeats in that session (a routine's second bench
+ * press gets that session's second), else its last one.
  */
 export function findLastLoggedExercise(
   sessions: StoredSession[],
   name: string,
+  occurrence = 0,
 ): WorkoutSessionExercise | undefined {
   for (const stored of [...sessions].sort((a, b) => b.addedAt - a.addedAt)) {
     const parsed = parseSessionText(stored.rawText)
     if (!parsed.ok) continue
-    const match = parsed.session.exercises.find(
+    const matches = parsed.session.exercises.filter(
       (e) => sameName(e.name, name) && e.loggedSets.length > 0,
     )
-    if (match) return match
+    if (matches.length) return matches[occurrence] ?? matches[matches.length - 1]
   }
   return undefined
 }
