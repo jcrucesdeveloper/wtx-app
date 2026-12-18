@@ -2,31 +2,35 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { ChevronRight, Smartphone, X } from '@lucide/vue'
+import { ChevronRight, Smartphone } from '@lucide/vue'
 import TrainingCalendar from '@/components/session/TrainingCalendar.vue'
-import ExerciseProgressSheet from '@/components/session/ExerciseProgressSheet.vue'
+import YearGrid from '@/components/history/YearGrid.vue'
+import MonthCard from '@/components/history/MonthCard.vue'
+import ExerciseList from '@/components/history/ExerciseList.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useRoutinesStore } from '@/stores/routines'
 import { useSessionsStore } from '@/stores/sessions'
-import { useExerciseName } from '@/composables/useExerciseName'
 import { isSupabaseConfigured } from '@/services/supabase'
 import { formatNumber, formatTimeOfDay } from '@/lib/format'
-import { computeWeekStreak, toDateStr } from '@/lib/sessionStats'
+import { toDateStr } from '@/lib/sessionStats'
 import { compareSessions } from '@/lib/sessionComparisons'
+import { monthSummary, recordsBySession } from '@/lib/historyStats'
+import type { HistoryItem } from '@/lib/exerciseStats'
 
 /**
- * The History tab, what you came for first:
- *   1. What did I do on a given day? — the month calendar, which filters…
- *   2. …the list of workouts, grouped by month, one line of facts each.
- *      Only the most recent few until "show all", so the summary below
- *      stays one short scroll away however long the history gets.
- *   3. Am I keeping it up?  — a headline and twelve weeks of bars.
- *   4. Am I getting stronger? — the best set on the lifts you do most;
- *      tapping one charts it over its last sessions.
+ * The History tab:
+ *   1. The calendar, each trained day in its routine section's colour and
+ *      each week's count at the side, or the last year as a grid. Tapping a
+ *      day opens its workout right underneath.
+ *   2. The month in four numbers, with more behind "See more".
+ *   3. Workouts (by month, the recent few until "show all") or Exercises
+ *      (every lift with its trend, each opening its own screen).
+ * Never a broken streak or a red day: an empty day or week is just empty.
  */
 const { t, locale } = useI18n()
 const sessions = useSessionsStore()
+const routines = useRoutinesStore()
 const auth = useAuthStore()
-const { exerciseName } = useExerciseName()
 
 const items = computed(() =>
   sessions.list.flatMap((stored) => {
@@ -34,142 +38,140 @@ const items = computed(() =>
     return result?.ok ? [{ stored, session: result.session }] : []
   }),
 )
+const historyItems = computed<HistoryItem[]>(() =>
+  items.value.map(({ stored, session }) => ({ id: stored.id, session, addedAt: stored.addedAt })),
+)
 
 const dates = computed(() => items.value.map((item) => item.session.date))
-const streak = computed(() => computeWeekStreak(dates.value))
 
 function parseDate(dateStr: string): Date {
   const [y, m, d] = dateStr.split('-').map(Number)
   return new Date(y ?? 0, (m ?? 1) - 1, d ?? 1)
 }
 
-function mondayOf(date: Date): Date {
-  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
-  return monday
-}
+const sectionOf = (routineId: string | undefined) => (routineId ? routines.sectionOf(routineId) : undefined)
 
-// ----- 3. twelve weeks -----
-const WEEKS = 12
-
-const weeks = computed(() => {
-  const counts = new Map<number, number>()
-  for (const dateStr of dates.value) {
-    const key = mondayOf(parseDate(dateStr)).getTime()
-    counts.set(key, (counts.get(key) ?? 0) + 1)
+/** Each day's workouts as colours: the routine's section, or '' for the accent. */
+const colors = computed(() => {
+  const out: Record<string, string[]> = {}
+  // Oldest first, so a day's colours follow the order it was trained in.
+  for (const { stored, session } of [...items.value].reverse()) {
+    ;(out[session.date] ??= []).push(sectionOf(stored.routineId)?.color ?? '')
   }
-  const thisMonday = mondayOf(new Date())
-  const month = new Intl.DateTimeFormat(locale.value, { month: 'short' })
-  const bars = Array.from({ length: WEEKS }, (_, i) => {
-    const monday = new Date(thisMonday)
-    monday.setDate(thisMonday.getDate() - (WEEKS - 1 - i) * 7)
-    return {
-      key: monday.getTime(),
-      count: counts.get(monday.getTime()) ?? 0,
-      current: i === WEEKS - 1,
-      // A month name under the first week that starts in it, as a time axis.
-      label: monday.getDate() <= 7 ? month.format(monday).replace('.', '') : '',
-      aria: `${monday.toLocaleDateString(locale.value, { month: 'short', day: 'numeric' })}: ${counts.get(monday.getTime()) ?? 0}`,
-    }
-  })
-  const max = Math.max(1, ...bars.map((bar) => bar.count))
-  return bars.map((bar) => ({ ...bar, height: bar.count / max }))
+  return out
 })
 
-const total12 = computed(() => weeks.value.reduce((sum, week) => sum + week.count, 0))
-
-// ----- 4. best sets on the most-trained lifts -----
-const records = computed(() => {
-  const byExercise = new Map<
-    string,
-    { name: string; sessions: number; weight: number; reps: number; unit: string; date: string }
-  >()
-  for (const { session } of items.value) {
-    for (const exercise of session.exercises) {
-      const key = exercise.name.trim().toLowerCase()
-      const entry = byExercise.get(key) ?? {
-        name: exercise.name,
-        sessions: 0,
-        weight: 0,
-        reps: 0,
-        unit: session.unit ?? '',
-        date: session.date,
-      }
-      entry.sessions++
-      for (const set of exercise.workingSets) {
-        const weight = Number(set.weight)
-        const reps = Number(set.reps)
-        if (weight > entry.weight || (weight === entry.weight && reps > entry.reps)) {
-          Object.assign(entry, { weight, reps, unit: session.unit ?? '', date: session.date })
-        }
-      }
-      byExercise.set(key, entry)
-    }
-  }
-  return [...byExercise.values()]
-    .filter((entry) => entry.weight > 0)
-    // Most-trained first; between equally trained lifts, the heaviest.
-    .sort((a, b) => b.sessions - a.sessions || b.weight - a.weight)
-    .slice(0, 4)
-    .map((entry) => ({
-      ...entry,
-      when: parseDate(entry.date).toLocaleDateString(locale.value, { month: 'short', day: 'numeric' }),
-    }))
-})
-
-/** The lift whose progress sheet is open. */
-const progressName = ref<string | null>(null)
-const parsedSessions = computed(() => items.value.map((item) => item.session))
-
-// ----- 1 + 2. calendar and list -----
-/** A day tapped on the calendar — the list shows only its workouts until cleared. */
+// ----- 1. calendar -----
+const mode = ref<'month' | 'year'>('month')
+const now = new Date()
+const view = ref({ year: now.getFullYear(), month: now.getMonth() })
 const selectedDate = ref<string | null>(null)
 
-/** Workouts shown before "show all"; a day's workouts are always shown in full. */
-const RECENT = 8
-const showAll = ref(false)
-const hiddenCount = computed(() =>
-  selectedDate.value || showAll.value ? 0 : Math.max(0, items.value.length - RECENT),
-)
+function openDay(date: string) {
+  const d = parseDate(date)
+  view.value = { year: d.getFullYear(), month: d.getMonth() }
+  mode.value = 'month'
+  selectedDate.value = date
+}
 
-const selectedDateLabel = computed(() =>
-  selectedDate.value
-    ? parseDate(selectedDate.value).toLocaleDateString(locale.value, {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-      })
-    : '',
-)
+const monthPrefix = computed(() => `${view.value.year}-${String(view.value.month + 1).padStart(2, '0')}-`)
+const isCurrentMonth = computed(() => view.value.year === now.getFullYear() && view.value.month === now.getMonth())
+
+/** The sections trained this month, for the colour key. Shown only when there's a section to name. */
+const legend = computed(() => {
+  const seen = new Map<string, { name: string; color: string }>()
+  let other = false
+  for (const { stored, session } of items.value) {
+    if (!session.date.startsWith(monthPrefix.value)) continue
+    const section = sectionOf(stored.routineId)
+    if (section) seen.set(section.id, { name: section.name, color: section.color })
+    else other = true
+  }
+  if (!seen.size) return []
+  return [...seen.values(), ...(other ? [{ name: t('history.noSection'), color: '' }] : [])]
+})
+
+const records = computed(() => recordsBySession(historyItems.value))
 
 /** Volume change vs. the previous logged session of the same routine. */
 const volumeDeltas = computed(() => {
-  const deltas = new Map<string, number>()
+  const deltas = new Map<string, { abs: number; pct: number | null }>()
   for (const [i, current] of items.value.entries()) {
     const routineId = current.stored.routineId
     if (!routineId) continue
     const previous = items.value.slice(i + 1).find((item) => item.stored.routineId === routineId)
     if (!previous) continue
     const comparison = compareSessions(current.session, previous.session)
-    if (comparison) deltas.set(current.stored.id, comparison.volumeDelta)
+    if (!comparison) continue
+    const before = previous.session.totalVolume
+    deltas.set(current.stored.id, {
+      abs: comparison.volumeDelta,
+      pct: before > 0 ? Math.round((comparison.volumeDelta / before) * 100) : null,
+    })
   }
   return deltas
 })
 
+function facts(session: (typeof items.value)[number]['session']) {
+  return [
+    t('history.day.exercises', { count: session.exerciseCount }, session.exerciseCount),
+    t('sessions.sets', { count: session.totalWorkingSets }),
+    ...(session.totalVolume > 0 ? [`${formatNumber(session.totalVolume)} ${session.unit ?? ''}`.trim()] : []),
+  ].join(' · ')
+}
+
+/** The tapped day's workouts, as cards under the calendar. */
+const dayCards = computed(() => {
+  if (!selectedDate.value) return []
+  return items.value
+    .filter((item) => item.session.date === selectedDate.value)
+    .reverse()
+    .map(({ stored, session }) => {
+      const delta = volumeDeltas.value.get(stored.id)
+      const recordCount = records.value.get(stored.id)?.length ?? 0
+      return {
+        id: stored.id,
+        name: session.name,
+        color: sectionOf(stored.routineId)?.color ?? '',
+        time: formatTimeOfDay(stored.addedAt),
+        facts: facts(session),
+        records: recordCount ? t('history.day.records', { count: recordCount }, recordCount) : '',
+        delta:
+          delta?.pct != null && delta.pct !== 0
+            ? t('history.day.vsLast', { change: `${delta.pct > 0 ? '+' : '−'}${Math.abs(delta.pct)}%`, name: session.name })
+            : '',
+      }
+    })
+})
+
+const selectedDateLabel = computed(() =>
+  selectedDate.value
+    ? parseDate(selectedDate.value).toLocaleDateString(locale.value, { weekday: 'long', month: 'long', day: 'numeric' })
+    : '',
+)
+
+// ----- 2. the month -----
+const summary = computed(() => monthSummary(historyItems.value, view.value.year, view.value.month, records.value))
+
+// ----- 3. workouts | exercises -----
+const tab = ref<'workouts' | 'exercises'>('workouts')
+
+/** Workouts shown before "show all". */
+const RECENT = 8
+const showAll = ref(false)
+const hiddenCount = computed(() => (showAll.value ? 0 : Math.max(0, items.value.length - RECENT)))
+
 const today = toDateStr(new Date())
 
 const groups = computed(() => {
-  const visible = selectedDate.value
-    ? items.value.filter((item) => item.session.date === selectedDate.value)
-    : showAll.value
-      ? items.value
-      : items.value.slice(0, RECENT)
+  const visible = showAll.value ? items.value : items.value.slice(0, RECENT)
   const rows = visible.map(({ stored, session }) => {
     const date = parseDate(session.date)
-    const delta = volumeDeltas.value.get(stored.id) ?? 0
+    const delta = volumeDeltas.value.get(stored.id)?.abs ?? 0
     return {
       id: stored.id,
       name: session.name,
+      color: sectionOf(stored.routineId)?.color ?? '',
       monthKey: session.date.slice(0, 7),
       monthLabel: date.toLocaleDateString(locale.value, { month: 'long', year: 'numeric' }),
       when:
@@ -199,103 +201,100 @@ const groups = computed(() => {
 
 <template>
   <div class="history">
-    <section>
-      <h2 class="heading">{{ t('history.workouts') }}</h2>
-      <TrainingCalendar :dates="dates" :selected="selectedDate" @select="selectedDate = $event" />
+    <section class="top">
+      <div class="switch" role="group" :aria-label="t('history.viewAria')">
+        <button type="button" :aria-pressed="mode === 'month'" @click="mode = 'month'">{{ t('history.month.label') }}</button>
+        <button type="button" :aria-pressed="mode === 'year'" @click="mode = 'year'">{{ t('history.year.label') }}</button>
+      </div>
 
-      <div v-if="selectedDate" class="filter">
-        <span class="filter__label">{{ selectedDateLabel }}</span>
-        <button type="button" class="filter__clear" @click="selectedDate = null">
-          {{ t('sessions.showAll') }}
-          <X :size="14" :stroke-width="2.5" />
+      <template v-if="mode === 'month'">
+        <TrainingCalendar
+          v-model:view="view"
+          :dates="dates"
+          :colors="colors"
+          week-totals
+          :selected="selectedDate"
+          @select="selectedDate = $event"
+        />
+
+        <ul v-if="legend.length" class="legend" :aria-label="t('history.legendAria')">
+          <li v-for="entry in legend" :key="entry.name">
+            <i :style="{ background: entry.color || 'var(--color-accent)' }" />{{ entry.name }}
+          </li>
+        </ul>
+
+        <div v-if="dayCards.length" class="day" :aria-label="selectedDateLabel">
+          <RouterLink v-for="card in dayCards" :key="card.id" :to="`/sessions/${card.id}`" class="day__card">
+            <i class="day__bar" :style="{ background: card.color || 'var(--color-accent)' }" />
+            <span class="day__main">
+              <span class="day__head">
+                <span class="day__name">{{ card.name }}</span>
+                <span class="day__time">{{ card.time }}</span>
+              </span>
+              <span class="day__facts">
+                {{ card.facts }}<template v-if="card.records"> · <b class="day__records">{{ card.records }}</b></template>
+              </span>
+              <span v-if="card.delta" class="day__facts">{{ card.delta }}</span>
+            </span>
+            <ChevronRight :size="16" :stroke-width="2.25" class="day__chevron" aria-hidden="true" />
+          </RouterLink>
+        </div>
+      </template>
+
+      <YearGrid v-else :colors="colors" @select="openDay" />
+    </section>
+
+    <MonthCard
+      v-if="mode === 'month' && summary.workouts > 0"
+      :summary="summary"
+      :year="view.year"
+      :month="view.month"
+      :current="isCurrentMonth"
+    />
+
+    <section>
+      <div class="switch switch--wide" role="tablist">
+        <button type="button" role="tab" :aria-selected="tab === 'workouts'" :aria-pressed="tab === 'workouts'" @click="tab = 'workouts'">
+          {{ t('history.workouts') }}
+        </button>
+        <button type="button" role="tab" :aria-selected="tab === 'exercises'" :aria-pressed="tab === 'exercises'" @click="tab = 'exercises'">
+          {{ t('history.exercisesTab') }}
         </button>
       </div>
 
-      <div v-for="group in groups" :key="group.key" class="month">
-        <h3 class="month__label">{{ group.label }}</h3>
-        <ul class="plain">
-          <li v-for="row in group.rows" :key="row.id">
-            <RouterLink :to="`/sessions/${row.id}`" class="row">
-              <span class="row__main">
-                <span class="row__name">{{ row.name }}</span>
-                <span class="row__meta">
-                  {{ row.when }}
-                  <template v-if="row.partial"> · {{ t('sessions.partial') }}</template>
-                  <span v-if="row.deviceOnly" class="row__device">
-                    <Smartphone :size="11" :stroke-width="2.5" /> {{ t('sessions.deviceOnly') }}
+      <template v-if="tab === 'workouts'">
+        <div v-for="group in groups" :key="group.key" class="month">
+          <h3 class="month__label">{{ group.label }}</h3>
+          <ul class="plain">
+            <li v-for="row in group.rows" :key="row.id">
+              <RouterLink :to="`/sessions/${row.id}`" class="row">
+                <i class="row__bar" :style="{ background: row.color || 'var(--color-accent)' }" />
+                <span class="row__main">
+                  <span class="row__name">{{ row.name }}</span>
+                  <span class="row__meta">
+                    {{ row.when }}
+                    <template v-if="row.partial"> · {{ t('sessions.partial') }}</template>
+                    <span v-if="row.deviceOnly" class="row__device">
+                      <Smartphone :size="11" :stroke-width="2.5" /> {{ t('sessions.deviceOnly') }}
+                    </span>
                   </span>
                 </span>
-              </span>
-              <span class="row__side">
-                <span class="row__facts">{{ row.facts }}</span>
-                <span v-if="row.delta" class="row__delta">{{ row.delta }}</span>
-              </span>
-            </RouterLink>
-          </li>
-        </ul>
-      </div>
-
-      <button v-if="hiddenCount" type="button" class="more" @click="showAll = true">
-        {{ t('history.showAllWorkouts', { count: items.length }) }}
-      </button>
-    </section>
-
-    <section class="summary">
-      <!-- With no run going, the headline is what you have, not what you lost. -->
-      <h2 class="summary__headline">
-        {{
-          streak > 0
-            ? t('session.streakRecap.weekInARow', { count: streak }, streak)
-            : t('sessionComplete.milestoneSessions', { count: items.length })
-        }}
-      </h2>
-      <p class="summary__sub">{{ t('history.last12', { count: total12 }, total12) }}</p>
-
-      <div class="chart" role="img" :aria-label="t('history.last12', { count: total12 }, total12)">
-        <div v-for="week in weeks" :key="week.key" class="chart__col" :title="week.aria">
-          <span class="chart__count">{{ week.count || '' }}</span>
-          <span class="chart__track">
-            <i
-              class="chart__bar"
-              :class="{ 'chart__bar--current': week.current, 'chart__bar--empty': !week.count }"
-              :style="{ transform: `scaleY(${week.count ? week.height : 0.04})` }"
-            />
-          </span>
-          <span class="chart__label">{{ week.label }}</span>
+                <span class="row__side">
+                  <span class="row__facts">{{ row.facts }}</span>
+                  <span v-if="row.delta" class="row__delta">{{ row.delta }}</span>
+                </span>
+              </RouterLink>
+            </li>
+          </ul>
         </div>
-      </div>
-    </section>
 
-    <section v-if="records.length">
-      <h2 class="heading">{{ t('history.bestSets') }}</h2>
-      <ul class="plain">
-        <li v-for="record in records" :key="record.name">
-          <button
-            type="button"
-            class="record"
-            :aria-label="
-              t('exerciseProgress.openAria', {
-                name: exerciseName(record.name),
-                set: `${record.weight} ${record.unit} × ${record.reps}`.replace('  ', ' '),
-              })
-            "
-            @click="progressName = record.name"
-          >
-            <span class="record__name">{{ exerciseName(record.name) }}</span>
-            <span class="record__value">{{ record.weight }} {{ record.unit }} × {{ record.reps }}</span>
-            <span class="record__when">{{ record.when }}</span>
-            <ChevronRight class="record__chevron" :size="16" :stroke-width="2.25" aria-hidden="true" />
-          </button>
-        </li>
-      </ul>
-    </section>
+        <button v-if="hiddenCount" type="button" class="more" @click="showAll = true">
+          {{ t('history.showAllWorkouts', { count: items.length }) }}
+        </button>
+      </template>
 
-    <ExerciseProgressSheet
-      :open="progressName !== null"
-      :name="progressName"
-      :sessions="parsedSessions"
-      @close="progressName = null"
-    />
+      <ExerciseList v-else :items="historyItems" class="exercises" />
+    </section>
   </div>
 </template>
 
@@ -320,163 +319,139 @@ const groups = computed(() => {
   padding: 0;
 }
 
-/* 3. The headline says it; the bars back it up. */
-.summary__headline {
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  color: var(--color-heading);
-}
-
-.summary__sub {
-  margin-top: 4px;
-  font-size: 13px;
-}
-
-.chart {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 6px;
-  margin-top: 18px;
-}
-
-.chart__col {
+/* Month | Year, Workouts | Exercises: the same small switch. */
+.top {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  gap: 12px;
 }
 
-.chart__count {
-  height: 16px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--color-heading);
-}
-
-.chart__track {
+.switch {
+  align-self: flex-end;
   display: flex;
-  align-items: flex-end;
-  width: 100%;
-  height: 72px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--color-background-soft);
 }
 
-.chart__bar {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 5px;
-  background: var(--color-border-hover);
-  transform-origin: bottom;
+.switch--wide {
+  align-self: stretch;
 }
 
-.chart__bar--empty {
-  border-radius: 2px;
+.switch button {
+  flex: 1;
+  min-height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.switch--wide button {
+  min-height: 40px;
+}
+
+.switch button[aria-pressed='true'] {
+  color: var(--color-heading);
   background: var(--color-background-mute);
 }
 
-/* This week is the one bar still in play. */
-.chart__bar--current:not(.chart__bar--empty) {
-  background: var(--color-accent);
+.legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0;
+  margin: 0;
+  font-size: 12px;
 }
 
-.chart__label {
-  height: 14px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  opacity: 0.7;
-}
-
-/* 4. Best sets. */
-.record {
-  display: grid;
-  grid-template-columns: 1fr auto 16px;
-  gap: 0 12px;
-  align-items: baseline;
-  width: 100%;
-  padding: 11px 0;
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.record:active {
-  background: var(--color-background-soft);
-}
-
-.record:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-  border-radius: 8px;
-}
-
-.record__chevron {
-  grid-column: 3;
-  grid-row: 1 / span 2;
-  align-self: center;
-  color: var(--color-text);
-}
-
-.record__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-heading);
-}
-
-.record__value {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--color-heading);
-}
-
-.record__when {
-  grid-column: 2;
-  text-align: right;
-  font-size: 13px;
-}
-
-/* 1 + 2. Calendar, then the list it filters. */
-.filter {
+.legend li {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 5px;
+}
+
+.legend i,
+.row__bar,
+.day__bar {
+  flex-shrink: 0;
+  display: block;
+}
+
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* The tapped day, right under the calendar. */
+.day {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 0 4px 0 14px;
-  border-radius: 14px;
+}
+
+.day__card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  color: inherit;
   background: var(--color-background-soft);
 }
 
-.filter__label {
-  font-size: 13px;
+.day__bar,
+.row__bar {
+  width: 4px;
+  align-self: stretch;
+  border-radius: 2px;
+}
+
+.day__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.day__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.day__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
   font-weight: 700;
   color: var(--color-heading);
 }
 
-.filter__clear {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 44px;
-  padding: 0 10px;
-  border: none;
-  font: inherit;
+.day__time,
+.day__facts {
   font-size: 13px;
-  font-weight: 700;
-  color: var(--color-heading);
-  background: transparent;
-  cursor: pointer;
+}
+
+.day__records {
+  color: var(--color-accent);
+}
+
+.day__chevron {
+  flex-shrink: 0;
+}
+
+.exercises {
+  margin-top: 12px;
 }
 
 .month {
@@ -506,6 +481,10 @@ const groups = computed(() => {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+.row__main {
+  flex: 1;
 }
 
 .row__side {
@@ -552,15 +531,4 @@ const groups = computed(() => {
   color: var(--color-heading);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .chart__bar {
-    animation: chart-grow 0.45s var(--ease-out, ease-out) both;
-  }
-}
-
-@keyframes chart-grow {
-  from {
-    transform: scaleY(0);
-  }
-}
 </style>

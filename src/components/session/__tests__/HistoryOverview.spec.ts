@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { i18n } from '@/i18n'
 import { useSessionsStore } from '@/stores/sessions'
@@ -12,13 +12,6 @@ vi.mock('@/services/supabase', () => ({
     throw new Error('no server in tests')
   },
 }))
-
-import type { renderProgressChart as RenderProgressChart } from '@/lib/progressChart'
-
-const { renderProgressChart } = vi.hoisted(() => ({
-  renderProgressChart: vi.fn<typeof RenderProgressChart>(() => ({ destroy: () => {} })),
-}))
-vi.mock('@/lib/progressChart', () => ({ renderProgressChart }))
 
 const session = (name: string, date: string) => `# ${name} - ${date}
 unit: kg
@@ -35,7 +28,7 @@ function mountHistory(count: number) {
     sessions.add(session(`Workout ${n}`, `2026-09-${day}`), undefined, new Date(2026, 8, n, 9).getTime())
   }
   return mount(HistoryOverview, {
-    global: { plugins: [i18n], stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+    global: { plugins: [i18n], stubs: { RouterLink: { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' } } },
   })
 }
 
@@ -52,17 +45,14 @@ describe('HistoryOverview', () => {
     vi.useRealTimers()
   })
 
-  it('puts the calendar and workouts first, then the streak and best sets', () => {
-    const history = mountHistory(2)
-    const html = history.html()
+  it('puts the calendar first, then the month, then the workouts', () => {
+    const html = mountHistory(2).html()
     const calendar = html.indexOf('class="cal')
+    const month = html.indexOf('class="card"')
     const list = html.indexOf('class="row"')
-    const summary = html.indexOf('class="summary"')
-    const best = html.indexOf('Best sets')
     expect(calendar).toBeGreaterThan(-1)
-    expect(calendar).toBeLessThan(list)
-    expect(list).toBeLessThan(summary)
-    expect(summary).toBeLessThan(best)
+    expect(calendar).toBeLessThan(month)
+    expect(month).toBeLessThan(list)
   })
 
   it('lists only the recent workouts until asked for all of them', async () => {
@@ -81,37 +71,46 @@ describe('HistoryOverview', () => {
     expect(mountHistory(3).find('.more').exists()).toBe(false)
   })
 
-  it('filters to a tapped day, including one older than the recent few', async () => {
+  it('opens a tapped day as a card under the calendar, and leaves the list alone', async () => {
     const history = mountHistory(10)
     const day1 = history.findAll('.cal__day--trained').find((b) => b.text() === '1')!
     await day1.trigger('click')
 
-    expect(history.findAll('.row').map((r) => r.find('.row__name').text())).toEqual(['Workout 1'])
-    expect(history.find('.more').exists()).toBe(false)
-
-    await history.find('.filter__clear').trigger('click')
+    const cards = history.findAll('.day__card')
+    expect(cards).toHaveLength(1)
+    expect(cards[0]!.find('.day__name').text()).toBe('Workout 1')
     expect(history.findAll('.row')).toHaveLength(8)
   })
 
-  it('opens a lift’s progress chart from its best set', async () => {
-    document.body.innerHTML = ''
-    renderProgressChart.mockClear()
+  it('counts each week at the side of the calendar', () => {
+    const history = mountHistory(10)
+    // September 2026: weeks of Aug 31, Sep 7 and Sep 14 hold days 1–6, 7–10 (10 workouts total).
+    const totals = history.findAll('.cal__wk').map((w) => w.text())
+    expect(totals.slice(0, 2)).toEqual(['6', '4'])
+  })
+
+  it('sums up the month in a card', () => {
+    const card = mountHistory(3).find('.card')
+    expect(card.text()).toContain('September so far')
+    expect(card.find('.stat__value').text()).toBe('3')
+    expect(card.text()).toContain('1 of 3 weeks')
+  })
+
+  it('lists every lift under Exercises, each opening its own screen', async () => {
     const history = mountHistory(3)
+    await history.findAll('[role="tab"]')[1]!.trigger('click')
+    const row = history.find('.exercises .row')
+    expect(row.text()).toContain('Bench Press')
+    expect(JSON.parse(row.attributes('data-to')!)).toEqual({ name: 'exercise-history', query: { name: 'Bench Press' } })
+  })
 
-    const record = history.find('button.record')
-    expect(record.attributes('aria-label')).toContain('Bench Press')
-    await record.trigger('click')
-    await flushPromises()
-
-    const sheet = document.body.querySelector('[data-test="exercise-progress"]')
-    expect(sheet).not.toBeNull()
-    expect(document.body.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Bench Press')
-    expect(sheet?.querySelectorAll('.progress__row')).toHaveLength(3)
-    // 60 × 8 by Epley: 76.
-    expect(sheet?.querySelector('.progress__headline')?.textContent?.trim()).toBe('76 kg')
-    expect(renderProgressChart).toHaveBeenCalledTimes(1)
-    const bars = renderProgressChart.mock.calls[0]?.[1] ?? []
-    expect(bars.map((bar) => bar.value)).toEqual([76, 76, 76])
-    history.unmount()
+  it('switches to the year, and a tapped day there opens its month', async () => {
+    const history = mountHistory(3)
+    await history.findAll('.switch button')[1]!.trigger('click')
+    const days = history.findAll('button.year__day')
+    expect(days).toHaveLength(3)
+    await days[0]!.trigger('click')
+    expect(history.find('.cal').exists()).toBe(true)
+    expect(history.find('.day__name').text()).toBe('Workout 1')
   })
 })
