@@ -74,4 +74,18 @@ describe('findLastLoggedExercise', () => {
     const sessions = [stored('a', 1, 'Push Day', 60), stored('b', 2, 'Chest', 65)]
     expect(findLastLoggedExercise(sessions, ' bench press')?.loggedSets[0]?.weight).toBe(65)
   })
+
+  it('picks a repeat by its position, else the last one', () => {
+    const rawText = `# Push Day - 2026-09-01
+unit: kg
+
+Bench Press | 1x8 | 80
+1 | 80 | 8
+Bench Press | 1x8 | 70
+1 | 70 | 10
+`
+    const sessions = [{ id: 'a', filename: 'a.wts', rawText, addedAt: 1 } as StoredSession]
+    expect(findLastLoggedExercise(sessions, 'Bench Press', 1)?.loggedSets[0]?.weight).toBe(70)
+    expect(findLastLoggedExercise(sessions, 'Bench Press', 2)?.loggedSets[0]?.weight).toBe(70)
+  })
 })
