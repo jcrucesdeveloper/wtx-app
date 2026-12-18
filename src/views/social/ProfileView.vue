@@ -2,7 +2,17 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Ban, EllipsisVertical, Flag, Flame, Lock, UserMinus, Users } from '@lucide/vue'
+import {
+  ArrowLeft,
+  Ban,
+  EllipsisVertical,
+  Flag,
+  Flame,
+  Lock,
+  Star,
+  UserMinus,
+  Users,
+} from '@lucide/vue'
 import AppPage from '@/components/AppPage.vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import HeaderLink from '@/components/ui/HeaderLink.vue'
@@ -17,6 +27,7 @@ import BlockConfirmSheet from '@/components/social/BlockConfirmSheet.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
 import { useModerationStore } from '@/stores/moderation'
+import { usePartnersStore } from '@/stores/partners'
 import { computeWeekStreak, toDateStr } from '@/lib/sessionStats'
 import { useUiStore } from '@/stores/ui'
 
@@ -30,6 +41,7 @@ const ui = useUiStore()
 
 const id = computed(() => String(route.params.id))
 const isMe = computed(() => id.value === auth.user?.id)
+const partners = usePartnersStore()
 const entry = computed(() => profiles.get(id.value))
 const profile = computed(() => entry.value.profile)
 const canSee = computed(() => profiles.canSeeWorkouts(id.value))
@@ -171,7 +183,7 @@ function goBack() {
       <ProfileHeader :profile="profile" :is-me="isMe" @open-connections="openConnections" />
 
       <!-- Own: Edit | Share. Others: Follow / Follow back / Following ▾ — Instagram's split. -->
-      <div class="buttons">
+      <div class="buttons" :class="{ 'buttons--star': !isMe && profile.iFollow }">
         <template v-if="isMe">
           <button type="button" class="secondary" @click="editOpen = true">
             {{ t('social.profile.edit') }}
@@ -187,6 +199,22 @@ function goBack() {
           :i-follow="profile.iFollow"
           :follows-me="profile.followsMe"
         />
+        <!-- Pin someone you follow to the top of your Friends tab. Kept on this phone. -->
+        <button
+          v-if="!isMe && profile.iFollow"
+          type="button"
+          class="secondary star"
+          :class="{ 'star--on': partners.isFavorite(profile.id) }"
+          :aria-pressed="partners.isFavorite(profile.id)"
+          :aria-label="t('friends.favoriteAria', { name: profile.displayName })"
+          @click="partners.toggleFavorite(profile.id)"
+        >
+          <Star
+            :size="18"
+            :stroke-width="2.25"
+            :fill="partners.isFavorite(profile.id) ? 'currentColor' : 'none'"
+          />
+        </button>
       </div>
       <p v-if="removeFailed" class="error">{{ t('social.profile.actionFailed') }}</p>
 
@@ -342,6 +370,23 @@ function goBack() {
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   gap: 8px;
+}
+
+.buttons--star {
+  grid-template-columns: 1fr auto;
+  grid-auto-flow: row;
+}
+
+.star {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  padding: 0;
+}
+
+.star--on {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
 }
 
 .secondary {

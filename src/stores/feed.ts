@@ -191,6 +191,30 @@ export const useFeedStore = defineStore('feed', () => {
       .map(intern)
   }
 
+  /**
+   * Shared workouts by these people since `since` (ISO), newest first, for
+   * the partners' week on Friends. Interned like any post, so a kudos tap on
+   * a partner's row shows in the feed too.
+   */
+  async function fetchRecent(userIds: string[], since: string): Promise<FeedPost[]> {
+    if (!userIds.length) return []
+    const { data, error } = await requireSupabase()
+      .from('sessions')
+      .select(FEED_SELECT)
+      .eq('shared', true)
+      .in('user_id', userIds)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(200)
+    if (error) throw error
+    const rows = ((data ?? []) as unknown as FeedRow[]).filter((r) => !isHidden(r.user_id))
+    const kudosByMe = await fetchKudosByMe(rows.map((r) => r.id))
+    return rows
+      .map((r) => toFeedPost(r, kudosByMe))
+      .filter((p): p is FeedPost => p !== null)
+      .map(intern)
+  }
+
   function getPost(sessionId: string): FeedPost | undefined {
     return known.get(sessionId)
   }
@@ -419,6 +443,7 @@ export const useFeedStore = defineStore('feed', () => {
     unfollow,
     removeFollower,
     isHidden,
+    fetchRecent,
     setHiddenUsers,
     hideUser,
     unhideUser,

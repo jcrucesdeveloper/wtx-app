@@ -1,27 +1,39 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, RefreshCw, Share2 } from '@lucide/vue'
+import { ArrowLeft, ChevronRight, RefreshCw, Share2, Star } from '@lucide/vue'
 import AuthForm, { openAuthMode } from '@/components/social/AuthForm.vue'
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue'
 import FeedPostCard from '@/components/social/FeedPostCard.vue'
 import UserAvatar from '@/components/social/UserAvatar.vue'
+import PartnerRooms from '@/components/social/PartnerRooms.vue'
+import WeekSquares from '@/components/social/WeekSquares.vue'
+import { useActiveSessionStore } from '@/stores/activeSession'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { useModerationStore } from '@/stores/moderation'
+import { usePartnersStore } from '@/stores/partners'
 import { useRoomStore } from '@/stores/room'
+import { useSessionsStore } from '@/stores/sessions'
 import { useSyncStore } from '@/stores/sync'
 import { useUiStore } from '@/stores/ui'
+import { PARTNERS_SHOWN, orderRooms, partnerRows, weekStartStr } from '@/lib/partners'
+import { sessionDateStrs } from '@/lib/sessionDates'
+import { toDateStr } from '@/lib/sessionStats'
+import { formatPostedAt } from '@/lib/format'
 
 /**
  * The Friends tab.
  *
  * Logged out, it shows what an account is for before asking for one — a
  * picture of two people training the same routine live, not a list of
- * features — and the form only appears once you've chosen to continue. Logged in, it reads top
- * to bottom as: train with someone (the one thing to do), the people you
- * follow, then what they have been doing. With nobody followed yet, the
+ * features — and the form only appears once you've chosen to continue.
+ *
+ * Logged in, it's about your training partners, top to bottom: a partner
+ * training right now (their room, with a Join; a "Live now" card when they're
+ * in more than one), or a way to start one; then everyone's week as seven
+ * squares, yours first; then what they shared. With nobody followed yet, the
  * screen's job is getting the first person in, so your code is right there.
  */
 const emit = defineEmits<{
@@ -29,12 +41,15 @@ const emit = defineEmits<{
   authDone: []
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const feed = useFeedStore()
 const moderation = useModerationStore()
+const partners = usePartnersStore()
+const activeSession = useActiveSessionStore()
+const sessions = useSessionsStore()
 const room = useRoomStore()
 const sync = useSyncStore()
 const ui = useUiStore()
@@ -58,12 +73,20 @@ const PREVIEW_SETS = 4
 // ----- logged in -----
 function load() {
   if (!auth.isLoggedIn) return
-  void feed.loadFollowing()
+  void feed.loadFollowing().then(() => partners.loadWeek())
   void feed.loadFeed()
+  void partners.loadRooms()
   // Once per account: fills the feed's hidden set in case a blocked account slips through.
   void moderation.loadBlocked()
 }
 onMounted(load)
+
+// Rooms come and go within minutes: check again while the tab is open.
+const ROOMS_REFRESH_MS = 60_000
+const roomsTimer = setInterval(() => {
+  if (auth.isLoggedIn && document.visibilityState === 'visible') void partners.loadRooms()
+}, ROOMS_REFRESH_MS)
+onUnmounted(() => clearInterval(roomsTimer))
 
 function onAuthDone() {
   formOpen.value = false
@@ -76,6 +99,42 @@ const currentRoom = computed(() =>
 )
 
 const noFriendsYet = computed(() => !feed.followingLoading && feed.following.length === 0)
+
+/** Your partners' rooms, in the card's order. */
+const liveRooms = computed(() => orderRooms(partners.rooms, partners.favoriteSet))
+
+/** One workout at a time: while you're in one, partners' rooms can't be joined. */
+const busy = computed(() => !!currentRoom.value || !!activeSession.session)
+
+/** Partners training in a room right now, for the ring on their row. */
+const inRoom = computed(() => new Set(partners.rooms.flatMap((r) => r.partner_ids)))
+
+const rows = computed(() =>
+  partnerRows(feed.following, partners.recent, partners.favoriteSet, inRoom.value),
+)
+const shownRows = computed(() => rows.value.slice(0, PARTNERS_SHOWN))
+
+/** Your own week, from this phone's log. */
+const myDays = computed(() => {
+  const monday = weekStartStr()
+  const today = toDateStr(new Date())
+  return [...new Set(sessionDateStrs(sessions).filter((d) => d >= monday && d <= today))]
+})
+
+function partnerLine(row: (typeof rows.value)[number]): string {
+  if (row.inRoom) return t('friends.inRoomNow')
+  if (!row.last) return t('friends.nothingLately')
+  return `${row.last.session.name} · ${formatPostedAt(row.last.createdAt, locale.value)}`
+}
+
+function openProfile(id: string) {
+  router.push({ name: 'profile', params: { id } })
+}
+
+function seeAll() {
+  if (!auth.user) return
+  router.push({ name: 'connections', params: { id: auth.user.id }, query: { tab: 'following' } })
+}
 
 const myCode = computed(() => auth.inviteCode ?? '')
 </script>
@@ -139,6 +198,7 @@ const myCode = computed(() => auth.inviteCode ?? '')
     <!-- Nothing is lost while offline; say so before anything looks broken. -->
     <p v-if="sync.status === 'offline'" class="offline" role="status">{{ t('friends.offline') }}</p>
 
+    <!-- Your own room first: "Continue", the way back to it. -->
     <button
       v-if="currentRoom"
       type="button"
@@ -150,55 +210,117 @@ const myCode = computed(() => auth.inviteCode ?? '')
       <span class="hero__meta">
         {{ t(`social.status.${currentRoom.status}`) }} · {{ currentRoom.code }}
       </span>
-      <span class="button button--primary hero__action">{{ t('social.openRoom') }}</span>
+      <span class="button button--primary hero__action">{{ t('friends.continue') }}</span>
     </button>
 
-    <section v-else class="hero">
-      <span class="hero__name">{{ t('friends.trainTogether') }}</span>
-      <span class="hero__meta">{{ t('friends.trainTogetherHint') }}</span>
-      <button type="button" class="button button--primary hero__action" @click="ui.open('group')">
-        {{ t('friends.startGroup') }}
+    <!-- Partners training right now, with a way in. -->
+    <PartnerRooms v-if="liveRooms.length" :rooms="liveRooms" :busy="busy" />
+
+    <!-- Nobody live: start one, or join by code. Small, so the people stay in view. -->
+    <div v-if="!currentRoom && !liveRooms.length && !noFriendsYet" class="start">
+      <button type="button" class="button button--primary" @click="ui.open('group')">
+        {{ t('friends.trainTogether') }}
       </button>
-      <button type="button" class="button hero__second" @click="router.push({ name: 'room-join' })">
+      <button type="button" class="button" @click="router.push({ name: 'room-join' })">
         {{ t('social.joinWithCode') }}
+      </button>
+    </div>
+
+    <!-- Nobody followed yet: getting the first partner in is the screen's job. -->
+    <section v-if="noFriendsYet" class="invite">
+      <p class="invite__title">{{ t('friends.firstPartner') }}</p>
+      <p class="invite__hint">{{ t('friends.firstPartnerHint') }}</p>
+      <p v-if="myCode" class="invite__code">{{ myCode.slice(0, 4) }} {{ myCode.slice(4) }}</p>
+      <div class="invite__actions">
+        <button type="button" class="button" :disabled="!myCode" @click="ui.open('shareProfile')">
+          <Share2 :size="18" :stroke-width="2.25" />
+          {{ t('friends.shareCode') }}
+        </button>
+        <button type="button" class="button" @click="router.push({ name: 'follow' })">
+          {{ t('friends.enterCode') }}
+        </button>
+      </div>
+      <!-- What the list will look like, so the empty screen still shows the idea. -->
+      <div class="ghost" aria-hidden="true">
+        <span class="ghost__avatar" />
+        <span class="ghost__lines"><i /><i /></span>
+        <WeekSquares :days="[]" />
+      </div>
+      <button type="button" class="text-btn invite__group" @click="ui.open('group')">
+        {{ t('friends.orStartGroup') }}
       </button>
     </section>
 
-    <section>
+    <section v-else>
       <div class="heading-row">
-        <h2 class="heading">{{ t('social.follow.followingTitle') }}</h2>
+        <h2 class="heading">{{ t('friends.thisWeek') }}</h2>
         <button type="button" class="text-btn" @click="ui.open('shareProfile')">
           {{ t('friends.add') }}
         </button>
       </div>
 
-      <div v-if="noFriendsYet" class="invite">
-        <p class="invite__title">{{ t('friends.firstPartner') }}</p>
-        <p class="invite__hint">{{ t('friends.firstPartnerHint') }}</p>
-        <p v-if="myCode" class="invite__code">{{ myCode.slice(0, 4) }} {{ myCode.slice(4) }}</p>
-        <div class="invite__actions">
-          <button type="button" class="button" :disabled="!myCode" @click="ui.open('shareProfile')">
-            <Share2 :size="18" :stroke-width="2.25" />
-            {{ t('friends.shareCode') }}
-          </button>
-          <button type="button" class="button" @click="router.push({ name: 'follow' })">
-            {{ t('friends.enterCode') }}
-          </button>
-        </div>
-      </div>
+      <ul class="partners">
+        <li class="partner">
+          <span class="partner__open">
+            <UserAvatar
+              v-if="auth.user"
+              :id="auth.user.id"
+              :name="auth.profile?.display_name ?? '?'"
+              :size="40"
+            />
+            <span class="partner__text">
+              <span class="partner__name">{{ t('friends.you') }}</span>
+              <span class="partner__line">{{
+                t('friends.daysTrained', { count: myDays.length }, myDays.length)
+              }}</span>
+            </span>
+          </span>
+          <WeekSquares :days="myDays" />
+          <span class="partner__cheer-gap" />
+        </li>
 
-      <ul v-else class="people">
-        <li v-for="user in feed.following" :key="user.id">
-          <button
-            type="button"
-            class="person"
-            @click="router.push({ name: 'profile', params: { id: user.id } })"
-          >
-            <UserAvatar :id="user.id" :name="user.displayName" :size="52" />
-            <span class="person__name">{{ user.displayName }}</span>
+        <li v-for="row in shownRows" :key="row.id" class="partner">
+          <button type="button" class="partner__open" @click="openProfile(row.id)">
+            <span class="partner__avatar" :class="{ 'partner__avatar--live': row.inRoom }">
+              <UserAvatar :id="row.id" :name="row.name" :size="40" />
+            </span>
+            <span class="partner__text">
+              <span class="partner__name">
+                {{ row.name }}
+                <Star
+                  v-if="row.favorite"
+                  :size="12"
+                  :stroke-width="2.5"
+                  fill="currentColor"
+                  class="partner__star"
+                  :aria-label="t('friends.favorite')"
+                />
+              </span>
+              <span class="partner__line" :class="{ 'partner__line--live': row.inRoom }">
+                {{ partnerLine(row) }}
+              </span>
+            </span>
           </button>
+          <WeekSquares :days="row.days" />
+          <button
+            v-if="row.last"
+            type="button"
+            class="partner__cheer"
+            :class="{ 'partner__cheer--on': row.last.kudosByMe }"
+            :aria-pressed="row.last.kudosByMe"
+            :aria-label="t('friends.cheer', { name: row.name, workout: row.last.session.name })"
+            @click="feed.toggleKudos(row.last.sessionId)"
+          >
+            💪
+          </button>
+          <span v-else class="partner__cheer-gap" />
         </li>
       </ul>
+
+      <button v-if="rows.length > shownRows.length" type="button" class="see-all" @click="seeAll">
+        {{ t('friends.seeAll', { count: rows.length }) }}
+        <ChevronRight :size="16" :stroke-width="2.25" />
+      </button>
     </section>
 
     <section>
@@ -503,10 +625,6 @@ button.hero {
   margin-top: 18px;
 }
 
-.hero__second {
-  margin-top: 10px;
-}
-
 .heading-row {
   display: flex;
   align-items: center;
@@ -536,11 +654,26 @@ button.hero {
   cursor: pointer;
 }
 
+/* Nobody live: two buttons side by side, the start one accented. */
+.start {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.start .button--primary {
+  min-height: 52px;
+  font-size: 15px;
+}
+
 /* Nobody followed yet: the way to get the first person in, on the screen itself. */
 .invite {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--color-background-soft);
 }
 
 .invite__title {
@@ -571,36 +704,173 @@ button.hero {
   gap: 10px;
 }
 
-.people {
-  list-style: none;
-  display: flex;
-  gap: 4px;
-  margin: 4px -20px 0;
-  padding: 0 20px;
-  overflow-x: auto;
-  scrollbar-width: none;
+.invite__group {
+  align-self: center;
+  margin: 4px 0 -8px;
 }
 
-.person {
+.ghost {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 0;
+  opacity: 0.45;
+}
+
+.ghost__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-background-mute);
+}
+
+.ghost__lines {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 6px;
-  width: 72px;
+}
+
+.ghost__lines i {
+  height: 9px;
+  width: 60%;
+  border-radius: 999px;
+  background: var(--color-background-mute);
+}
+
+.ghost__lines i + i {
+  width: 40%;
+}
+
+/* The week: one row a person, squares lined up down the right. */
+.partners {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.partner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+}
+
+.partner + .partner {
+  border-top: 1px solid var(--color-border);
+}
+
+.partner__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
   border: none;
-  padding: 4px 0;
   font: inherit;
   color: inherit;
+  text-align: left;
   background: transparent;
+}
+
+button.partner__open {
   cursor: pointer;
 }
 
-.person__name {
-  max-width: 100%;
+/* In a room right now: the accent ring, the same signal as the live card above. */
+.partner__avatar {
+  display: flex;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.partner__avatar--live {
+  box-shadow:
+    0 0 0 2px var(--color-background),
+    0 0 0 4px var(--color-accent);
+}
+
+.partner__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.partner__name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-heading);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.partner__star {
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+
+.partner__line {
   font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.partner__line--live {
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.partner__cheer,
+.partner__cheer-gap {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+}
+
+.partner__cheer {
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  font-size: 16px;
+  background: transparent;
+  filter: grayscale(1);
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.partner__cheer--on {
+  filter: none;
+  opacity: 1;
+  background: var(--color-background-soft);
+}
+
+.see-all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-heading);
+  background: transparent;
+  cursor: pointer;
 }
 
 .feed {

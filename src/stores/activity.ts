@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { requireSupabase } from '@/services/supabase'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
+import { usePartnersStore } from '@/stores/partners'
 import {
   ACTIVITY_LIMIT,
   FIRST_SEEN_WINDOW_MS,
@@ -25,8 +26,8 @@ function readSeen(uid: string): number {
 }
 
 /**
- * Notifications on Friends: who followed you and who gave your workouts
- * kudos, newest first. Read straight from the follow and kudos tables (RLS
+ * Notifications on Friends: who followed you, who gave your workouts kudos,
+ * and partners in a group room right now (while it lasts), newest first. Read straight from the follow and kudos tables (RLS
  * lets you see edges you're part of and kudos on sessions you can see), so
  * there is nothing new to store server-side; "new" is anything after the
  * last time the list was opened on this device.
@@ -34,6 +35,7 @@ function readSeen(uid: string): number {
 export const useActivityStore = defineStore('activity', () => {
   const auth = useAuthStore()
   const feed = useFeedStore()
+  const partners = usePartnersStore()
 
   const items = ref<ActivityItem[]>([])
   const loading = ref(false)
@@ -64,6 +66,8 @@ export const useActivityStore = defineStore('activity', () => {
           .neq('user_id', uid)
           .order('created_at', { ascending: false })
           .limit(ACTIVITY_LIMIT),
+        // Partner rooms land in their own store (the Friends cards); the bell reads them from there.
+        partners.loadRooms(),
       ])
       if (follows.error) throw follows.error
       if (kudos.error) throw kudos.error
@@ -82,6 +86,13 @@ export const useActivityStore = defineStore('activity', () => {
           at: row.created_at,
           sessionId: row.session_id,
           workout: workoutName((row.sessions as { raw_text: string } | null)?.raw_text ?? ''),
+        })),
+        partners.rooms.map((room) => ({
+          kind: 'room' as const,
+          userId: room.partner_ids[0]!,
+          name: room.partner_names[0] ?? '—',
+          at: room.created_at,
+          workout: room.routine_name,
         })),
       ).filter((item) => !feed.isHidden(item.userId))
       if (loadedFor.value !== uid) seenAt.value = readSeen(uid)

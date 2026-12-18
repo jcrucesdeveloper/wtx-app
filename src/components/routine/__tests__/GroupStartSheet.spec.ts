@@ -85,9 +85,22 @@ describe('GroupStartSheet', () => {
     const w = openSheet()
     button('Create room').click()
     await flushPromises()
-    expect(create).toHaveBeenCalledWith('r1')
+    expect(create).toHaveBeenCalledWith('r1', { private: false })
     expect(push).toHaveBeenCalledWith({ name: 'room-lobby', params: { id: 'room-1' } })
     expect(w.emitted('update:open')).toEqual([[false]])
+  })
+
+  it('the private switch keeps the room off partners\' Friends tab', async () => {
+    logIn()
+    const room = useRoomStore()
+    const create = vi.fn<CreateRoom>().mockResolvedValue({ id: 'room-1' } as Awaited<ReturnType<CreateRoom>>)
+    room.create = create
+    openSheet()
+    document.body.querySelector<HTMLButtonElement>('[data-test="private-switch"]')!.click()
+    await flushPromises()
+    button('Create room').click()
+    await flushPromises()
+    expect(create).toHaveBeenCalledWith('r1', { private: true })
   })
 
   it('a failed create stays open with the reason', async () => {

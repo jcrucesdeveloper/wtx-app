@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Heart, UserPlus } from '@lucide/vue'
+import { Heart, UserPlus, Users } from '@lucide/vue'
 import AppPage from '@/components/AppPage.vue'
 import HeaderLink from '@/components/ui/HeaderLink.vue'
 import UserAvatar from '@/components/social/UserAvatar.vue'
@@ -31,7 +31,10 @@ onMounted(async () => {
 const isNew = (item: ActivityItem) => Date.parse(item.at) > seenBefore.value
 
 function open(item: ActivityItem) {
-  if (item.kind === 'kudos' && item.sessionId) {
+  // A partner's room: its card on Friends is where you join it.
+  if (item.kind === 'room') {
+    router.push({ name: 'social' })
+  } else if (item.kind === 'kudos' && item.sessionId) {
     router.push({ name: 'feed-post', params: { id: item.sessionId } })
   } else {
     router.push({ name: 'profile', params: { id: item.userId } })
@@ -61,6 +64,7 @@ function open(item: ActivityItem) {
             <UserAvatar :id="item.userId" :name="item.name" :size="40" />
             <span class="row__kind" :class="`row__kind--${item.kind}`" aria-hidden="true">
               <Heart v-if="item.kind === 'kudos'" :size="11" :stroke-width="3" fill="currentColor" />
+              <Users v-else-if="item.kind === 'room'" :size="11" :stroke-width="3" />
               <UserPlus v-else :size="11" :stroke-width="3" />
             </span>
           </span>
@@ -68,11 +72,13 @@ function open(item: ActivityItem) {
             <span class="row__line">
               <b>{{ item.name }}</b>
               {{
-                item.kind === 'kudos'
-                  ? item.workout
-                    ? t('social.notifications.kudos', { workout: item.workout })
-                    : t('social.notifications.kudosNoName')
-                  : t('social.notifications.follow')
+                item.kind === 'room'
+                  ? t('social.notifications.room', { workout: item.workout ?? '' })
+                  : item.kind === 'kudos'
+                    ? item.workout
+                      ? t('social.notifications.kudos', { workout: item.workout })
+                      : t('social.notifications.kudosNoName')
+                    : t('social.notifications.follow')
               }}
             </span>
             <span class="row__time">{{ formatPostedAt(item.at, locale) }}</span>
@@ -137,7 +143,8 @@ function open(item: ActivityItem) {
   color: #fff;
 }
 
-.row__kind--kudos {
+.row__kind--kudos,
+.row__kind--room {
   background: var(--color-accent);
 }
 

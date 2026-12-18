@@ -31,6 +31,26 @@ export type AppEventName =
   | 'workout_card_shared_whatsapp'
 
 // A type alias, not an interface: supabase-js needs rows assignable to Record<string, unknown>.
+/** A room your partners are working out in, as the Friends tab gets it (get_partner_rooms). */
+export type PartnerRoomRow = {
+  id: string
+  code: string
+  status: RoomStatus
+  routine_name: string
+  routine_wtt: string
+  created_at: string
+  started_at: string | null
+  exercise_order: number[] | null
+  removed_slots: number[] | null
+  added_exercises: string[] | null
+  focus_slot: number | null
+  /** Everyone who ever joined, as join_room counts toward its 8. */
+  member_count: number
+  /** Your partners still working out in it, in join order, with their names. */
+  partner_ids: string[]
+  partner_names: string[]
+}
+
 export type RoomRow = {
   id: string
   code: string
@@ -42,6 +62,8 @@ export type RoomRow = {
   created_at: string
   started_at: string | null
   finished_at: string | null
+  /** The host kept it off partners' Friends tab. Optional so a server without the column still reads. */
+  is_private?: boolean
   /**
    * The host's order: a permutation of the routine's exercise slots; `null` is
    * the routine as written. Optional so a server without the column still reads.
@@ -387,8 +409,17 @@ export type Database = {
     Views: { [_ in never]: never }
     Functions: {
       create_room: {
-        Args: { p_routine_wtt: string; p_routine_name: string; p_unit?: string | null }
+        Args: {
+          p_routine_wtt: string
+          p_routine_name: string
+          p_unit?: string | null
+          p_private?: boolean
+        }
         Returns: RoomRow
+      }
+      get_partner_rooms: {
+        Args: Record<PropertyKey, never>
+        Returns: PartnerRoomRow[]
       }
       set_room_routine: {
         Args: {

@@ -1,12 +1,16 @@
-/** Something that happened to you on Friends: a new follower, or kudos on one of your workouts. */
+/**
+ * Something that happened on Friends: a new follower, kudos on one of your
+ * workouts, or a partner working out in a group room you could join.
+ */
 export interface ActivityItem {
-  kind: 'follow' | 'kudos'
+  kind: 'follow' | 'kudos' | 'room'
   userId: string
   name: string
   /** ISO time it happened. */
   at: string
-  /** Kudos only: the workout that got them, and its name. */
+  /** Kudos: the workout that got them. */
   sessionId?: string
+  /** Kudos: that workout's name. Room: the routine they're doing. */
   workout?: string
 }
 
