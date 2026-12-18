@@ -729,6 +729,17 @@
         "unknown": "Algo salió mal. Inténtalo de nuevo."
       }
     },
+    "notifications": {
+      "title": "Notificaciones",
+      "open": "Notificaciones",
+      "openUnread": "Notificaciones, {count} nuevas",
+      "follow": "empezó a seguirte",
+      "kudos": "le gustó tu {workout}",
+      "kudosNoName": "le gustó tu entrenamiento",
+      "new": "Nueva",
+      "emptyTitle": "Nada todavía",
+      "emptyHint": "Cuando alguien te siga o le guste un entrenamiento que compartiste, aparecerá aquí."
+    },
     "moderation": {
       "postMoreAria": "Opciones de la publicación",
       "reportPost": "Reportar publicación",

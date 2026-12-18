@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Bell, Settings } from '@lucide/vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppPage from '@/components/AppPage.vue'
 import FriendsHome from '@/components/social/FriendsHome.vue'
@@ -7,12 +9,27 @@ import SkeletonBlock from '@/components/ui/SkeletonBlock.vue'
 import HeaderLink from '@/components/ui/HeaderLink.vue'
 import UserAvatar from '@/components/social/UserAvatar.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useActivityStore } from '@/stores/activity'
 import { isSupabaseConfigured } from '@/services/supabase'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const activity = useActivityStore()
+
+const signedIn = computed(() => isSupabaseConfigured && auth.isLoggedIn && !!auth.user)
+
+// The bell's count: refreshed each time Friends opens, and once a login lands.
+onMounted(() => {
+  if (signedIn.value) void activity.load()
+})
+watch(signedIn, (now) => {
+  if (now) void activity.load()
+})
+
+/** Past nine it's "9+": the badge says "there's a lot", not an exact tally. */
+const badge = computed(() => (activity.unread > 9 ? '9+' : String(activity.unread)))
 
 /** After logging in, return to wherever sent us here (e.g. a join link), else stay on Friends. */
 function onAuthDone() {
@@ -23,18 +40,35 @@ function onAuthDone() {
 
 <template>
   <AppPage :title="t('nav.friends')">
-    <!-- Top right: your profile, where social apps put "you" (settings are on it);
-         logged out, there is no profile, so settings sit here directly. -->
+    <!-- Top right, least used to most personal: settings, notifications (the
+         bell carries the count, the one thing here that changes), and you at
+         the edge, where apps put the account. Logged out, only settings. -->
     <template #actions>
-      <button
-        v-if="isSupabaseConfigured && auth.isLoggedIn && auth.user"
-        type="button"
-        class="me"
-        :aria-label="t('social.profile.openMine')"
-        @click="router.push({ name: 'profile', params: { id: auth.user.id } })"
-      >
-        <UserAvatar :id="auth.user.id" :name="auth.profile?.display_name ?? '?'" :size="36" />
-      </button>
+      <div v-if="signedIn && auth.user" class="actions">
+        <RouterLink to="/settings" class="icon" :aria-label="t('settings.title')">
+          <Settings :size="22" :stroke-width="2" />
+        </RouterLink>
+        <RouterLink
+          :to="{ name: 'notifications' }"
+          class="icon"
+          :aria-label="
+            activity.unread
+              ? t('social.notifications.openUnread', { count: activity.unread })
+              : t('social.notifications.open')
+          "
+        >
+          <Bell :size="22" :stroke-width="2" />
+          <span v-if="activity.unread" class="badge" aria-hidden="true">{{ badge }}</span>
+        </RouterLink>
+        <button
+          type="button"
+          class="me"
+          :aria-label="t('social.profile.openMine')"
+          @click="router.push({ name: 'profile', params: { id: auth.user.id } })"
+        >
+          <UserAvatar :id="auth.user.id" :name="auth.profile?.display_name ?? '?'" :size="36" />
+        </button>
+      </div>
       <HeaderLink v-else kind="settings" />
     </template>
 
@@ -55,6 +89,46 @@ function onAuthDone() {
 </template>
 
 <style scoped>
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  border-radius: 50%;
+  color: var(--color-text);
+}
+
+.icon:active {
+  background: var(--color-background-mute);
+}
+
+/* The usual unread badge: overlapping the bell's top-right, ringed in the page colour. */
+.badge {
+  position: absolute;
+  top: 3px;
+  right: 1px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  border: 2px solid var(--color-background);
+  box-sizing: border-box;
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .me {
   display: grid;
   place-items: center;

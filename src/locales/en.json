@@ -729,6 +729,17 @@
         "unknown": "Something went wrong. Try again."
       }
     },
+    "notifications": {
+      "title": "Notifications",
+      "open": "Notifications",
+      "openUnread": "Notifications, {count} new",
+      "follow": "started following you",
+      "kudos": "liked your {workout}",
+      "kudosNoName": "liked your workout",
+      "new": "New",
+      "emptyTitle": "Nothing yet",
+      "emptyHint": "When someone follows you or likes a workout you shared, it shows up here."
+    },
     "moderation": {
       "postMoreAria": "Post options",
       "reportPost": "Report post",
