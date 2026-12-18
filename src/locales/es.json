@@ -106,22 +106,88 @@
     "streakNext": "Ya van {count}. Nos vemos la próxima semana."
   },
   "history": {
-    "last12": "Sin entrenamientos en las últimas 12 semanas | {count} entrenamiento en las últimas 12 semanas | {count} entrenamientos en las últimas 12 semanas",
-    "bestSets": "Mejores series",
     "workouts": "Entrenamientos",
     "showAllWorkouts": "Ver los {count} entrenamientos",
     "today": "Hoy",
-    "goTrain": "Empezar un entrenamiento"
-  },
-  "exerciseProgress": {
-    "openAria": "{name}, mejor serie {set}. Ver progreso",
-    "metricE1rm": "1RM estimado",
-    "metricSeconds": "Mayor tiempo",
-    "sinceFirst": "{change} en {count} sesiones | {change} en {count} sesión | {change} en {count} sesiones",
-    "oneSession": "Una sesión por ahora: regístralo otra vez para ver la tendencia",
-    "empty": "Aún no hay series con peso para este ejercicio.",
-    "chartAria": "{metric} por sesión: {values}",
-    "e1rmNote": "Estimado a partir de la mejor serie de cada sesión (fórmula de Epley)."
+    "goTrain": "Empezar un entrenamiento",
+    "exercisesTab": "Ejercicios",
+    "viewAria": "Vista del calendario",
+    "legendAria": "Leyenda de colores",
+    "noSection": "Sin sección",
+    "month": {
+      "label": "Mes",
+      "soFar": "{month} hasta hoy",
+      "seeMore": "Ver más",
+      "workouts": "entrenamiento | entrenamientos",
+      "weeks": "{count} de {of} semanas",
+      "sets": "serie efectiva | series efectivas",
+      "records": "récord | récords",
+      "volume": "volumen vs el mes pasado",
+      "byGroup": "Series efectivas por músculo",
+      "perWeek": "Series efectivas por semana",
+      "other": "Otros",
+      "nothing": "Nada registrado este mes."
+    },
+    "year": {
+      "label": "Año",
+      "summary": "Sin entrenamientos en el último año | {count} entrenamiento · {weeks} de {of} semanas entrenadas | {count} entrenamientos · {weeks} de {of} semanas entrenadas"
+    },
+    "day": {
+      "exercises": "{count} ejercicio | {count} ejercicios",
+      "records": "{count} récord | {count} récords",
+      "vsLast": "{change} de volumen vs la última vez"
+    },
+    "exercises": {
+      "search": "Buscar un ejercicio",
+      "sortAria": "Ordenar",
+      "sortRecent": "Recientes",
+      "sortName": "A–Z",
+      "sortCount": "Más hechos",
+      "groupsAria": "Grupo muscular",
+      "all": "Todos",
+      "none": "Ningún ejercicio coincide."
+    },
+    "exercise": {
+      "notFound": "Ejercicio",
+      "notFoundHint": "Este ejercicio no está en tu historial.",
+      "metric": {
+        "e1rm": "1RM est.",
+        "heaviest": "Más pesado",
+        "volume": "Volumen",
+        "reps": "Más reps",
+        "totalReps": "Reps totales",
+        "seconds": "Mayor tiempo"
+      },
+      "metricAria": "Medida",
+      "rangeAria": "Rango",
+      "range": {
+        "1m": "1M",
+        "3m": "3M",
+        "1y": "1A",
+        "all": "Todo"
+      },
+      "change": {
+        "1m": "{change} en un mes",
+        "3m": "{change} en 3 meses",
+        "1y": "{change} en un año",
+        "all": "{change} desde la primera vez"
+      },
+      "chartAria": "{metric} por sesión: {values}",
+      "fewSessions": "Hazlo un par de veces más para ver una tendencia aquí.",
+      "converted": "{count} sesión se registró en otra unidad y se muestra en {unit}. | {count} sesiones se registraron en otra unidad y se muestran en {unit}.",
+      "sessions": "sesiones",
+      "longest": "mayor tiempo",
+      "lastTotal": "total, última sesión",
+      "mostReps": "más reps",
+      "heaviest": "más pesado",
+      "totalReps": "reps totales",
+      "bestSet": "mejor serie (1RM est.)",
+      "repRecords": "Récords por repeticiones",
+      "reps": "{count} rep | {count} reps",
+      "repsPlus": "{count}+ reps",
+      "sessionsTitle": "Sesiones",
+      "record": "Récord"
+    }
   },
   "friends": {
     "offline": "Estás sin conexión. Los entrenamientos se guardan en este teléfono y se sincronizan después.",
@@ -609,6 +675,8 @@
     "deviceOnly": "Solo local",
     "showAll": "Ver todas",
     "calendar": {
+      "weekShort": "sem",
+      "weekTotalAria": "Sin entrenamientos esta semana | {count} entrenamiento esta semana | {count} entrenamientos esta semana",
       "aria": "Calendario de entrenamiento",
       "prevMonth": "Mes anterior",
       "nextMonth": "Mes siguiente",

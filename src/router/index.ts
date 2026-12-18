@@ -46,6 +46,17 @@ const router = createRouter({
       component: () => import('../views/sessions/ActiveSessionView.vue'),
     },
     {
+      // The name goes in the query: exercise names may hold a slash.
+      path: '/sessions/exercise',
+      name: 'exercise-history',
+      component: () => import('../views/sessions/ExerciseHistoryView.vue'),
+    },
+    {
+      path: '/sessions/month/:ym(\\d{4}-\\d{2})',
+      name: 'month-stats',
+      component: () => import('../views/sessions/MonthStatsView.vue'),
+    },
+    {
       path: '/sessions/:id/complete',
       name: 'session-complete',
       component: () => import('../views/sessions/SessionCompleteView.vue'),

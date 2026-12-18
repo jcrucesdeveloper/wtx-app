@@ -3,12 +3,20 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { monthCalendar, sessionsThisWeek, type CalendarDay } from '@/lib/sessionStats'
+import { inkOnAccent } from '@/lib/accentInk'
 
 const props = defineProps<{
   /** `YYYY-MM-DD` of every logged session — one entry per session, repeats included. */
   dates: string[]
   /** The day whose sessions the list below is filtered to, if any. */
   selected: string | null
+  /**
+   * Optional: each day's workouts as colours (their section's), `''` for the
+   * accent. A day takes its workout's colour; two different ones split it.
+   */
+  colors?: Record<string, string[]>
+  /** Optional: a narrow column with each week's workout count. */
+  weekTotals?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -21,8 +29,12 @@ const SWIPE_MIN_PX = 50
 const { t, locale } = useI18n()
 
 const now = new Date()
-const viewYear = ref(now.getFullYear())
-const viewMonth = ref(now.getMonth())
+/** The month on screen; a parent can bind it (v-model:view) to follow or move it. */
+const view = defineModel<{ year: number; month: number }>('view', {
+  default: () => ({ year: new Date().getFullYear(), month: new Date().getMonth() }),
+})
+const viewYear = computed(() => view.value.year)
+const viewMonth = computed(() => view.value.month)
 /** Which way the last month change went, for the slide direction. */
 const direction = ref<'next' | 'prev'>('next')
 
@@ -44,8 +56,7 @@ function shiftMonth(delta: number) {
   if ((delta < 0 && !canGoPrev.value) || (delta > 0 && !canGoNext.value)) return
   direction.value = delta > 0 ? 'next' : 'prev'
   const index = viewIndex.value + delta
-  viewYear.value = Math.floor(index / 12)
-  viewMonth.value = index % 12
+  view.value = { year: Math.floor(index / 12), month: index % 12 }
   emit('select', null)
 }
 
@@ -89,6 +100,30 @@ function dayAria(day: CalendarDay) {
     day: 'numeric',
   })
   return `${date}, ${t('sessions.calendar.workoutsOnDay', { count: day.count }, day.count)}`
+}
+
+const ACCENT = 'var(--color-accent)'
+
+/** A trained day's fill and ink, when colours are given. */
+function dayStyle(day: CalendarDay): Record<string, string> | undefined {
+  const list = props.colors?.[day.date]
+  if (!list?.length) return undefined
+  const distinct = [...new Set(list)]
+  const fill = (c: string) => c || ACCENT
+  const first = distinct[0]!
+  return {
+    background:
+      distinct.length > 1
+        ? `linear-gradient(135deg, ${fill(first)} 50%, ${fill(distinct[1]!)} 50%)`
+        : fill(first),
+    '--day-ink': first ? inkOnAccent(first) : 'var(--color-on-accent)',
+  }
+}
+
+/** A week's workouts, or null for a week entirely in the future. */
+function weekTotal(week: CalendarDay[]): number | null {
+  if (week.every((day) => day.isFuture)) return null
+  return week.reduce((sum, day) => sum + day.count, 0)
 }
 
 function onDay(day: CalendarDay) {
@@ -168,12 +203,13 @@ function onPointerUp(e: PointerEvent) {
       @pointerup="onPointerUp"
       @pointercancel="swipeStartX = null"
     >
-      <div class="cal__weekdays" aria-hidden="true">
+      <div class="cal__weekdays" :class="{ 'cal--totals': weekTotals }" aria-hidden="true">
         <span v-for="(w, i) in weekdays" :key="i">{{ w }}</span>
+        <span v-if="weekTotals" class="cal__wk-head">{{ t('sessions.calendar.weekShort') }}</span>
       </div>
 
       <Transition :name="`cal-${direction}`" mode="out-in">
-        <div :key="monthPrefix" class="cal__grid">
+        <div :key="monthPrefix" class="cal__grid" :class="{ 'cal--totals': weekTotals }">
           <template v-for="week in weeks" :key="week[0]!.date">
             <template v-for="day in week" :key="day.date">
               <span v-if="!day.inMonth" class="cal__pad" aria-hidden="true" />
@@ -185,12 +221,13 @@ function onPointerUp(e: PointerEvent) {
                   'cal__day--today': day.isToday,
                   'cal__day--selected': selected === day.date,
                 }"
+                :style="dayStyle(day)"
                 :aria-label="dayAria(day)"
                 :aria-pressed="selected === day.date"
                 @click="onDay(day)"
               >
                 <span class="cal__num">{{ day.day }}</span>
-                <span v-if="day.count > 1" class="cal__dots" aria-hidden="true">
+                <span v-if="day.count > 1 && !colors" class="cal__dots" aria-hidden="true">
                   <span v-for="n in Math.min(day.count, 3)" :key="n" class="cal__dot" />
                 </span>
               </button>
@@ -203,6 +240,18 @@ function onPointerUp(e: PointerEvent) {
                 <span class="cal__num">{{ day.day }}</span>
               </span>
             </template>
+            <span
+              v-if="weekTotals"
+              class="cal__wk"
+              :class="{ 'cal__wk--on': weekTotal(week) }"
+              :aria-label="
+                weekTotal(week) === null
+                  ? undefined
+                  : t('sessions.calendar.weekTotalAria', { count: weekTotal(week) ?? 0 }, weekTotal(week) ?? 0)
+              "
+            >
+              {{ weekTotal(week) === null ? '' : weekTotal(week) || '·' }}
+            </span>
           </template>
         </div>
       </Transition>
@@ -313,6 +362,25 @@ function onPointerUp(e: PointerEvent) {
   gap: 4px;
 }
 
+.cal--totals {
+  grid-template-columns: repeat(7, 1fr) 20px;
+}
+
+.cal__wk,
+.cal__wk-head {
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.45;
+}
+
+.cal__wk--on {
+  opacity: 1;
+  color: var(--color-heading);
+}
+
 .cal__weekdays span {
   text-align: center;
   font-size: 10px;
@@ -373,7 +441,7 @@ function onPointerUp(e: PointerEvent) {
 .cal__day--trained .cal__num {
   opacity: 1;
   font-weight: 700;
-  color: var(--color-on-accent);
+  color: var(--day-ink, var(--color-on-accent));
 }
 
 .cal__day--trained:active {
