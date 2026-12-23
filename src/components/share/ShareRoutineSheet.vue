@@ -6,11 +6,14 @@ import { renderSVG } from 'uqr'
 import { buildImportUrl } from '@/lib/share'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import { canShare, shareLink } from '@/services/nativeShare'
+import type { RouteLocationRaw } from 'vue-router'
 
 const props = defineProps<{
   open: boolean
   rawText: string
   name: string
+  /** Set to offer "Share to Explore" (your own routine, signed in): its preview page. */
+  exploreTo?: RouteLocationRaw
 }>()
 
 const emit = defineEmits<{
@@ -95,6 +98,10 @@ watch(
       {{ t('share.shareNative') }}
     </button>
 
+    <RouterLink v-if="exploreTo" :to="exploreTo" class="share-native share-explore" @click="close">
+      {{ t('explore.share.entry') }}
+    </RouterLink>
+
     <label class="link-row">
       <span class="sr-only">{{ t('share.importLinkSrOnly') }}</span>
       <input
@@ -170,6 +177,12 @@ watch(
   padding: 12px;
   border-radius: var(--radius-md);
   cursor: pointer;
+}
+
+.share-explore {
+  display: block;
+  text-align: center;
+  text-decoration: none;
 }
 
 .link-row input {

@@ -1165,7 +1165,8 @@
           "heading": "Sharing workouts",
           "body": [
             "Sharing finished workouts with your followers is a core part of a WTX account. By creating an account, you agree that each workout you finish is shared with your followers by default.",
-            "You decide every time: untick “Share to feed” when you finish a workout to keep it private. WTX remembers your last choice. To remove a workout you already shared, delete it."
+            "You decide every time: untick “Share to feed” when you finish a workout to keep it private. WTX remembers your last choice. To remove a workout you already shared, delete it.",
+            "Sharing routines: a routine you share to Explore can be seen, trained and copied by anyone with a WTX account, with your display name. You let us show it for as long as it’s shared, and you can stop sharing it at any time from the routine; copies people already saved stay theirs. Only share routines you wrote or may share. The rules on objectionable content apply, and shared routines can be reported."
           ]
         },
         {
@@ -1273,7 +1274,8 @@
             "Usage events: the app records a few events (such as app opened, account created, routine created, workout finished, room created or joined, workout shared, kudos given, person followed, rating requested, workout image shared and \"get the app\" tapped) with the platform, the app version and the time. If you first opened WTX from a tagged link (for example, the link on one of our social media profiles, or a link someone shared with you), the event also carries a short label for that kind of link, such as \"tiktok\" or \"share-routine\"; it says where the visit came from, not who shared it. If you're signed in, the event is linked to your account; if not, it isn't linked to any account. We use these only to understand which features are used and to improve WTX.",
             "Crash reports: when the app crashes or hits an unexpected error, a report is sent to Sentry with technical details: the error and where it happened in the code, the app version, your device and system type, the screen you were on and the app's last actions before the error. We don't add your email or display name to these reports, and we don't record your screen.",
             "Purchases: if you buy \"Remove ads\" or restore it, the app store handles the payment and we never see your card details. RevenueCat checks the purchase with the store and keeps a record of it: an ID (your WTX account ID if you're signed in, otherwise a random ID created when you tap buy or restore), the product, price, currency, store, country and purchase dates. We use it only to know that ads are removed for you.",
-            "Advertising: Google AdMob shows ads in WTX, for example after you finish a workout. To do this, Google's software in the app may collect your device's advertising identifier, your IP address and the approximate location derived from it, device information and how you interact with ads. Where the law requires it (for example in the European Economic Area, the United Kingdom and Switzerland), Google's consent form asks whether ads may be personalized. On iPhone and iPad, Apple asks whether WTX may track you; if you say no, your advertising identifier isn't shared. Ads may still be shown without personalization. Google explains how it uses this data at policies.google.com/technologies/partner-sites. On Android, ads may instead come from Start.io. Its software in the app collects your advertising identifier, your IP address and the approximate location derived from it or from nearby Wi-Fi, device and network information (such as model, operating system, carrier, Wi-Fi, language and time zone), whether certain other apps are installed, and how you interact with ads. Start.io may combine this with data from other sources and share it with its advertising partners to show personalized ads. It explains this, and how to opt out, at start.io/policy/privacy-policy. On Android, ads may also come from Unity LevelPlay (Unity Technologies), which picks an ad from Unity Ads and other ad networks it works with. Its software in the app collects your advertising identifier, your IP address and the approximate location derived from it, device and network information, and how you interact with ads, and passes them to the network whose ad is shown. It respects your answer to Google's consent form. Unity explains this at unity.com/legal/game-player-and-app-user-privacy-policy."
+            "Advertising: Google AdMob shows ads in WTX, for example after you finish a workout. To do this, Google's software in the app may collect your device's advertising identifier, your IP address and the approximate location derived from it, device information and how you interact with ads. Where the law requires it (for example in the European Economic Area, the United Kingdom and Switzerland), Google's consent form asks whether ads may be personalized. On iPhone and iPad, Apple asks whether WTX may track you; if you say no, your advertising identifier isn't shared. Ads may still be shown without personalization. Google explains how it uses this data at policies.google.com/technologies/partner-sites. On Android, ads may instead come from Start.io. Its software in the app collects your advertising identifier, your IP address and the approximate location derived from it or from nearby Wi-Fi, device and network information (such as model, operating system, carrier, Wi-Fi, language and time zone), whether certain other apps are installed, and how you interact with ads. Start.io may combine this with data from other sources and share it with its advertising partners to show personalized ads. It explains this, and how to opt out, at start.io/policy/privacy-policy. On Android, ads may also come from Unity LevelPlay (Unity Technologies), which picks an ad from Unity Ads and other ad networks it works with. Its software in the app collects your advertising identifier, your IP address and the approximate location derived from it, device and network information, and how you interact with ads, and passes them to the network whose ad is shown. It respects your answer to Google's consent form. Unity explains this at unity.com/legal/game-player-and-app-user-privacy-policy.",
+            "Shared routines: if you share a routine to Explore, we keep a copy of it (its name, description, exercises, sets, reps and rest times) with your display name. When you finish a workout from a routine you found on Explore, we record once that you trained it, to show how many people did. Which routines Explore suggests to you is worked out on your device from your own workouts; that isn’t sent to us."
           ]
         },
         {
@@ -1281,6 +1283,7 @@
           "body": [
             "To provide the service you asked for under our Terms: your account, sync, rooms, following and sharing.",
             "Your consent: creating an account (you accept this policy when you sign up), sharing a workout, personalized ads and tracking, and reminders. You can withdraw consent at any time; this doesn't affect what was done before.",
+            "Sharing a routine to Explore is your choice and needs your consent each time; you can stop sharing it at any time.",
             "Our legitimate interests, balanced against your rights: keeping WTX secure and working (crash reports), basic usage statistics, and preventing abuse and moderating content.",
             "Legal obligations: when the law requires us to keep or disclose information."
           ]
@@ -1293,7 +1296,8 @@
             "Anyone with your invite code, link or QR code can follow you without approval, so only share it with people you trust. You can remove a follower or block someone at any time, and each workout you finish is shared with them by default: untick “Share to feed” to keep it private. To remove a workout you already shared, delete it.",
             "In a room (up to 8 people), the other members see your display name, the routine being trained and each set you complete, live. When a room finishes, everyone in it automatically follows each other.",
             "People you follow and people you've trained with in a room can see your display name, bio and profile counts, including how many times you've trained together, but not your workouts unless they follow you.",
-            "WTX has no public profiles and no people search: your profile is visible only to the people described here."
+            "WTX has no public profiles and no people search: your profile is visible only to the people described here.",
+            "Routines you share to Explore can be seen, trained and copied by anyone signed in to WTX, with your display name, except people you’ve blocked or who have blocked you. Your weights, notes and workouts aren’t part of it. Authors see how many people trained a routine, never who. Only your display name appears with a shared routine, not your profile."
           ]
         },
         {
@@ -1317,7 +1321,8 @@
             "Usage events: kept to measure usage over time. When you delete your account they're unlinked from you and kept only in anonymous form.",
             "Crash reports: kept by Sentry for up to 90 days.",
             "Reports and blocks: kept while the accounts involved exist and as long as needed to handle a report, protect users or comply with the law.",
-            "Data on your device stays there until you delete it in the app, log out (synced data is cleared from the device) or uninstall WTX."
+            "Data on your device stays there until you delete it in the app, log out (synced data is cleared from the device) or uninstall WTX.",
+            "Shared routines: on Explore until you stop sharing them or delete your account. Copies other people already saved are theirs. The record that you trained a shared routine is removed when you delete your account or the routine stops being shared."
           ]
         },
         {
@@ -1593,5 +1598,130 @@
     "photoFailed": "That photo couldn't be opened. Try another one.",
     "cameraFailed": "The camera couldn't be opened. Check that WTX may use the camera in your phone's settings.",
     "imageFailed": "The image couldn't be made. Try again."
+  },
+  "explore": {
+    "tab": "Explore",
+    "tabsAria": "Friends or Explore",
+    "fitsToday": "Fits you today",
+    "allRoutines": "All routines",
+    "filters": {
+      "all": "All",
+      "Chest": "Chest",
+      "Back": "Back",
+      "Legs": "Legs",
+      "Arms": "Arms",
+      "Shoulders": "Shoulders"
+    },
+    "filtersAria": "Show routines for",
+    "reason": {
+      "gap": "No {group} workout in {days} days",
+      "followee": "{name} shared it",
+      "known": "You know {known} of its {total} exercises",
+      "equipment": "Uses only {equipment}, like your last workouts"
+    },
+    "groupLower": {
+      "Chest": "chest",
+      "Back": "back",
+      "Shoulders": "shoulder",
+      "Arms": "arm",
+      "Abs": "abs",
+      "Legs": "leg"
+    },
+    "equipmentLower": {
+      "Barbell": "a barbell",
+      "Dumbbell": "dumbbells",
+      "Machine": "machines",
+      "Cable": "cables",
+      "Bodyweight": "your body weight",
+      "Kettlebell": "kettlebells",
+      "Band": "bands",
+      "Other": "what you have"
+    },
+    "more": "+{count}",
+    "trained": "{count} person trained it | {count} people trained it",
+    "new": "New",
+    "exercises": "{count} exercise | {count} exercises",
+    "noneFit": "Nothing fits you today. Have a look below.",
+    "empty": "No routines here yet.",
+    "offline": "Offline. Showing the last picks.",
+    "loadFailed": "Couldn't load Explore. Check your connection.",
+    "retry": "Try again",
+    "newUser": {
+      "focus": "What do you want to train?",
+      "equipment": "What do you have?",
+      "focusOptions": {
+        "full": "Full body",
+        "Chest": "Chest",
+        "Back": "Back",
+        "Legs": "Legs"
+      },
+      "equipmentOptions": {
+        "gym": "Gym",
+        "dumbbells": "Dumbbells",
+        "none": "Nothing"
+      },
+      "goodStart": "Good to start with"
+    },
+    "loggedOut": {
+      "example": "For example",
+      "title": "Find routines that fit you",
+      "body": "You need a free account to explore what others share.",
+      "create": "Create an account"
+    },
+    "routine": {
+      "meta": "{author} · {trained} · about {minutes} min",
+      "you": "You: {weight}",
+      "newToYou": "New to you",
+      "trainNow": "Train now",
+      "save": "Save",
+      "saved": "Saved to your routines",
+      "open": "Open",
+      "menu": "More",
+      "notForMe": "Not for me",
+      "notForMeDone": "Got it. It won't be picked again.",
+      "report": "Report",
+      "gone": "This routine is no longer on Explore.",
+      "back": "Back to Explore",
+      "limit": "Your library is full. Delete a routine to save this one.",
+      "failed": "Couldn't save this routine.",
+      "reportTitle": "Report this routine"
+    },
+    "keep": {
+      "title": "Keep “{name}”?",
+      "body": "It goes to your routines, credited to {author}.",
+      "keep": "Keep it",
+      "notForMe": "Not for me"
+    },
+    "ask": {
+      "title": "Share this routine?",
+      "body": "Other people could train it too.",
+      "see": "See how it looks",
+      "no": "No thanks"
+    },
+    "share": {
+      "title": "Share {name}",
+      "andMore": "and {count} more · by {author}",
+      "by": "by {author}",
+      "privacy": "Anyone with a WTX account can see this. Your weights, notes and workouts stay private.",
+      "action": "Share to Explore",
+      "update": "Update shared copy",
+      "sharing": "Sharing…",
+      "failed": "Couldn't share it. Check your connection and try again.",
+      "blocked": "Some words in this routine aren’t allowed on Explore.",
+      "limit": "You can share up to 50 routines.",
+      "rateLimited": "Too many shares today. Try again tomorrow.",
+      "entry": "Share to Explore"
+    },
+    "mine": {
+      "on": "On Explore",
+      "trained": "{count} person trained it | {count} people trained it",
+      "noneYet": "Nobody has trained it yet",
+      "changed": "You changed it since you shared it.",
+      "update": "Update shared copy",
+      "stop": "Stop sharing",
+      "stopFailed": "Couldn't stop sharing. Try again."
+    },
+    "bell": "{count} person trained your {name} | {count} people trained your {name}",
+    "bellWhen": "This week"
   }
 }

@@ -5,6 +5,7 @@ import { Bell, Settings } from '@lucide/vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppPage from '@/components/AppPage.vue'
 import FriendsHome from '@/components/social/FriendsHome.vue'
+import ExploreHome from '@/components/explore/ExploreHome.vue'
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue'
 import HeaderLink from '@/components/ui/HeaderLink.vue'
 import UserAvatar from '@/components/social/UserAvatar.vue'
@@ -30,6 +31,15 @@ watch(signedIn, (now) => {
 
 /** Past nine it's "9+": the badge says "there's a lot", not an exact tally. */
 const badge = computed(() => (activity.unread > 9 ? '9+' : String(activity.unread)))
+
+/** Friends or Explore, kept in the address (`?tab=explore`) so Back returns to the same one. */
+const tab = computed(() => (route.query.tab === 'explore' ? 'explore' : 'friends'))
+function setTab(next: 'friends' | 'explore') {
+  if (next === tab.value) return
+  void router.replace({
+    query: { ...route.query, tab: next === 'explore' ? 'explore' : undefined },
+  })
+}
 
 /** After logging in, return to wherever sent us here (e.g. a join link), else stay on Friends. */
 function onAuthDone() {
@@ -84,7 +94,32 @@ function onAuthDone() {
       <SkeletonBlock height="64px" radius="lg" />
     </div>
 
-    <FriendsHome v-else @auth-done="onAuthDone" />
+    <template v-else>
+      <div class="tabs" role="tablist" :aria-label="t('explore.tabsAria')">
+        <button
+          type="button"
+          role="tab"
+          class="tabs__tab"
+          :class="{ 'tabs__tab--on': tab === 'friends' }"
+          :aria-selected="tab === 'friends'"
+          @click="setTab('friends')"
+        >
+          {{ t('nav.friends') }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="tabs__tab"
+          :class="{ 'tabs__tab--on': tab === 'explore' }"
+          :aria-selected="tab === 'explore'"
+          @click="setTab('explore')"
+        >
+          {{ t('explore.tab') }}
+        </button>
+      </div>
+      <ExploreHome v-if="tab === 'explore'" />
+      <FriendsHome v-else @auth-done="onAuthDone" />
+    </template>
   </AppPage>
 </template>
 
@@ -139,6 +174,33 @@ function onAuthDone() {
   padding: 0;
   background: transparent;
   cursor: pointer;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs__tab {
+  min-height: var(--size-touch);
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 700;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.tabs__tab--on {
+  border-bottom-color: var(--color-heading);
+  color: var(--color-heading);
+  opacity: 1;
 }
 
 .loading {

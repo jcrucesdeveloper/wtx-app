@@ -3,15 +3,19 @@
  * workouts, or a partner working out in a group room you could join.
  */
 export interface ActivityItem {
-  kind: 'follow' | 'kudos' | 'room'
+  kind: 'follow' | 'kudos' | 'room' | 'trained'
   userId: string
   name: string
   /** ISO time it happened. */
   at: string
   /** Kudos: the workout that got them. */
   sessionId?: string
-  /** Kudos: that workout's name. Room: the routine they're doing. */
+  /** Kudos: that workout's name. Room: the routine they're doing. Trained: your shared routine. */
   workout?: string
+  /** Trained: how many people trained your shared routine this week. */
+  count?: number
+  /** Trained: your routine it's a copy of. */
+  routineId?: string
 }
 
 /** How many the list keeps: the newest, both kinds together. */

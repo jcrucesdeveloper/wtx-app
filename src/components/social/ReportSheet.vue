@@ -18,6 +18,8 @@ const props = defineProps<{
   name: string
   /** Set when reporting one shared workout rather than the account. */
   sessionId?: string
+  /** Set when reporting a routine shared on Explore. */
+  sharedRoutineId?: string
   /** Offers Block after the report is sent — hidden if they're already blocked. */
   canBlock?: boolean
 }>()
@@ -46,9 +48,11 @@ watch(
 )
 
 const title = computed(() =>
-  props.sessionId
-    ? t('social.moderation.report.postTitle')
-    : t('social.moderation.report.accountTitle', { name: props.name }),
+  props.sharedRoutineId
+    ? t('explore.routine.reportTitle')
+    : props.sessionId
+      ? t('social.moderation.report.postTitle')
+      : t('social.moderation.report.accountTitle', { name: props.name }),
 )
 
 async function submit() {
@@ -59,6 +63,7 @@ async function submit() {
     await moderation.report({
       userId: props.userId,
       sessionId: props.sessionId,
+      sharedRoutineId: props.sharedRoutineId,
       reason: reason.value,
       details: details.value,
     })

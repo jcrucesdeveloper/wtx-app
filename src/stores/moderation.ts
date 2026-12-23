@@ -36,6 +36,8 @@ export interface ReportInput {
   userId: string
   /** The shared workout being reported, when it's a post rather than the account. */
   sessionId?: string
+  /** A routine shared on Explore. */
+  sharedRoutineId?: string
   reason: ReportReason
   details?: string
 }
@@ -125,6 +127,7 @@ export const useModerationStore = defineStore('moderation', () => {
       .insert({
         reported_user_id: input.userId,
         session_id: input.sessionId ?? null,
+        ...(input.sharedRoutineId ? { shared_routine_id: input.sharedRoutineId } : {}),
         reason: input.reason,
         details: (input.details ?? '').trim().slice(0, REPORT_DETAILS_MAX),
       })

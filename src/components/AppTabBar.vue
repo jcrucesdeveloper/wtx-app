@@ -18,7 +18,7 @@ const tabs = computed(() => [
   // In the middle: the most used tab, equally close to a left or a right thumb.
   // Import is reached from Train, so it keeps it lit.
   { to: '/', label: t('nav.train'), icon: Dumbbell, match: ['/', '/routines', '/import'] },
-  { to: '/social', label: t('nav.friends'), icon: Users, match: ['/social', '/rooms', '/settings'] },
+  { to: '/social', label: t('nav.friends'), icon: Users, match: ['/social', '/rooms', '/settings', '/explore'] },
 ])
 
 function isActive(match: string[]): boolean {

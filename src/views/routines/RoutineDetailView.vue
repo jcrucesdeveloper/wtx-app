@@ -13,6 +13,10 @@ import ShareRoutineSheet from '@/components/share/ShareRoutineSheet.vue'
 import EditRoutineSheet from '@/components/wtx/EditRoutineSheet.vue'
 import GroupStartSheet from '@/components/routine/GroupStartSheet.vue'
 import MoveToSectionSheet from '@/components/routine/MoveToSectionSheet.vue'
+import SharedRoutineBox from '@/components/explore/SharedRoutineBox.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useExploreStore } from '@/stores/explore'
+import { isSupabaseConfigured } from '@/services/supabase'
 import { useRoutinesStore } from '@/stores/routines'
 import { useActiveSessionStore } from '@/stores/activeSession'
 import { useStartRoutine } from '@/composables/useStartRoutine'
@@ -34,6 +38,18 @@ const shareName = computed(() => {
   if (!routine.value) return ''
   return result.value?.ok ? result.value.template.name : routine.value.filename
 })
+
+const auth = useAuthStore()
+const explore = useExploreStore()
+/** "Share to Explore" in the share sheet: signed in, your own (not a copy from Explore), not shared yet. */
+const exploreTo = computed(() =>
+  isSupabaseConfigured &&
+  auth.isLoggedIn &&
+  !explore.copyFor(id.value) &&
+  !explore.sharedRow(id.value)
+    ? { name: 'share-routine', params: { id: id.value } }
+    : undefined,
+)
 
 const favorite = computed(() => routines.isFavorite(id.value))
 
@@ -187,6 +203,8 @@ function onDelete() {
           <RoutineSummary :template="result.template" />
         </header>
 
+        <SharedRoutineBox v-if="auth.isLoggedIn" :routine="routine" />
+
         <ExerciseList :exercises="result.template.exercises" :unit="result.template.unit" />
 
         <!-- The routine is a text file; this is it. -->
@@ -234,7 +252,12 @@ function onDelete() {
     </template>
 
     <template v-if="routine">
-      <ShareRoutineSheet v-model:open="shareOpen" :raw-text="routine.rawText" :name="shareName" />
+      <ShareRoutineSheet
+        v-model:open="shareOpen"
+        :raw-text="routine.rawText"
+        :name="shareName"
+        :explore-to="exploreTo"
+      />
       <EditRoutineSheet v-model:open="editOpen" :routine-id="routine.id" />
       <GroupStartSheet v-model:open="groupOpen" :routine-id="routine.id" :name="shareName" />
       <MoveToSectionSheet v-model:open="moveOpen" :routine-id="routine.id" />

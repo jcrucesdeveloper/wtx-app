@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Heart, UserPlus, Users } from '@lucide/vue'
+import { Dumbbell, Heart, UserPlus, Users } from '@lucide/vue'
 import AppPage from '@/components/AppPage.vue'
 import HeaderLink from '@/components/ui/HeaderLink.vue'
 import UserAvatar from '@/components/social/UserAvatar.vue'
@@ -32,7 +32,9 @@ const isNew = (item: ActivityItem) => Date.parse(item.at) > seenBefore.value
 
 function open(item: ActivityItem) {
   // A partner's room: its card on Friends is where you join it.
-  if (item.kind === 'room') {
+  if (item.kind === 'trained' && item.routineId) {
+    router.push({ name: 'routine-detail', params: { id: item.routineId } })
+  } else if (item.kind === 'room') {
     router.push({ name: 'social' })
   } else if (item.kind === 'kudos' && item.sessionId) {
     router.push({ name: 'feed-post', params: { id: item.sessionId } })
@@ -60,16 +62,37 @@ function open(item: ActivityItem) {
     <ul v-else class="list">
       <li v-for="item in activity.items" :key="`${item.kind}:${item.userId}:${item.at}`">
         <button type="button" class="row" :class="{ 'row--new': isNew(item) }" @click="open(item)">
-          <span class="row__avatar">
+          <span
+            v-if="item.kind === 'trained'"
+            class="row__avatar row__avatar--icon"
+            aria-hidden="true"
+          >
+            <Dumbbell :size="20" :stroke-width="2" />
+          </span>
+          <span v-else class="row__avatar">
             <UserAvatar :id="item.userId" :name="item.name" :size="40" />
             <span class="row__kind" :class="`row__kind--${item.kind}`" aria-hidden="true">
-              <Heart v-if="item.kind === 'kudos'" :size="11" :stroke-width="3" fill="currentColor" />
+              <Heart
+                v-if="item.kind === 'kudos'"
+                :size="11"
+                :stroke-width="3"
+                fill="currentColor"
+              />
               <Users v-else-if="item.kind === 'room'" :size="11" :stroke-width="3" />
               <UserPlus v-else :size="11" :stroke-width="3" />
             </span>
           </span>
           <span class="row__text">
-            <span class="row__line">
+            <span v-if="item.kind === 'trained'" class="row__line">
+              {{
+                t(
+                  'explore.bell',
+                  { count: item.count ?? 0, name: item.workout ?? '' },
+                  item.count ?? 0,
+                )
+              }}
+            </span>
+            <span v-else class="row__line">
               <b>{{ item.name }}</b>
               {{
                 item.kind === 'room'
@@ -81,7 +104,11 @@ function open(item: ActivityItem) {
                     : t('social.notifications.follow')
               }}
             </span>
-            <span class="row__time">{{ formatPostedAt(item.at, locale) }}</span>
+            <span class="row__time">
+              {{
+                item.kind === 'trained' ? t('explore.bellWhen') : formatPostedAt(item.at, locale)
+              }}
+            </span>
           </span>
           <i v-if="isNew(item)" class="row__dot" :aria-label="t('social.notifications.new')" />
         </button>
@@ -127,6 +154,16 @@ function open(item: ActivityItem) {
 .row__avatar {
   position: relative;
   flex-shrink: 0;
+}
+
+.row__avatar--icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--color-heading);
+  background: var(--color-background-mute);
 }
 
 /* What happened, as a small mark on the avatar: a heart for kudos, a person for a follow. */
