@@ -51,6 +51,31 @@ export type PartnerRoomRow = {
   partner_names: string[]
 }
 
+/** A routine on Explore, as get_explore_routines returns it. author_id null = written by WTX. */
+export type ExploreRoutineRow = {
+  id: string
+  author_id: string | null
+  author_name: string | null
+  name: string
+  raw_text: string
+  created_at: string
+  /** People who finished a workout from it, its author not counted. */
+  trained_count: number
+  by_followee: boolean
+}
+
+/** One of your own routines on Explore (get_my_shared_routines); week_* cover trains since Monday. */
+export type MySharedRoutineRow = {
+  id: string
+  routine_id: string
+  name: string
+  raw_text: string
+  updated_at: string
+  trained_count: number
+  week_count: number
+  week_first_at: string | null
+}
+
 export type RoomRow = {
   id: string
   code: string
@@ -391,6 +416,7 @@ export type Database = {
           reporter_id: string | null
           reported_user_id: string | null
           session_id: string | null
+          shared_routine_id: string | null
           reason: ReportReason
           details: string
           status: ReportStatus
@@ -399,6 +425,7 @@ export type Database = {
         Insert: {
           reported_user_id: string
           session_id?: string | null
+          shared_routine_id?: string | null
           reason: ReportReason
           details?: string
         }
@@ -420,6 +447,26 @@ export type Database = {
       get_partner_rooms: {
         Args: Record<PropertyKey, never>
         Returns: PartnerRoomRow[]
+      }
+      get_explore_routines: {
+        Args: Record<PropertyKey, never>
+        Returns: ExploreRoutineRow[]
+      }
+      get_my_shared_routines: {
+        Args: Record<PropertyKey, never>
+        Returns: MySharedRoutineRow[]
+      }
+      share_routine: {
+        Args: { p_routine_id: string; p_name: string; p_raw_text: string }
+        Returns: { id: string; updated_at: string }
+      }
+      stop_sharing_routine: {
+        Args: { p_routine_id: string }
+        Returns: undefined
+      }
+      record_explore_train: {
+        Args: { p_shared_routine_id: string }
+        Returns: undefined
       }
       set_room_routine: {
         Args: {
