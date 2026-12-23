@@ -102,6 +102,18 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/explore/:id',
+      name: 'explore-routine',
+      component: () => import('../views/explore/ExploreRoutineView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/routines/:id/share',
+      name: 'share-routine',
+      component: () => import('../views/explore/ShareRoutineView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/social/u/:id',
       name: 'profile',
       component: () => import('../views/social/ProfileView.vue'),

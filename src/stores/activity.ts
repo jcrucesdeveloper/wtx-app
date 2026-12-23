@@ -4,6 +4,7 @@ import { requireSupabase } from '@/services/supabase'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { usePartnersStore } from '@/stores/partners'
+import { useExploreStore } from '@/stores/explore'
 import {
   ACTIVITY_LIMIT,
   FIRST_SEEN_WINDOW_MS,
@@ -36,6 +37,7 @@ export const useActivityStore = defineStore('activity', () => {
   const auth = useAuthStore()
   const feed = useFeedStore()
   const partners = usePartnersStore()
+  const explore = useExploreStore()
 
   const items = ref<ActivityItem[]>([])
   const loading = ref(false)
@@ -68,10 +70,13 @@ export const useActivityStore = defineStore('activity', () => {
           .limit(ACTIVITY_LIMIT),
         // Partner rooms land in their own store (the Friends cards); the bell reads them from there.
         partners.loadRooms(),
+        // Your routines on Explore: "8 people trained your Push Day", once a week at most.
+        explore.loadMine(),
       ])
       if (follows.error) throw follows.error
       if (kudos.error) throw kudos.error
-      const nameOf = (profiles: unknown) => (profiles as { display_name: string } | null)?.display_name ?? '—'
+      const nameOf = (profiles: unknown) =>
+        (profiles as { display_name: string } | null)?.display_name ?? '—'
       items.value = mergeActivity(
         (follows.data ?? []).map((row) => ({
           kind: 'follow' as const,
@@ -94,6 +99,17 @@ export const useActivityStore = defineStore('activity', () => {
           at: room.created_at,
           workout: room.routine_name,
         })),
+        explore.mine
+          .filter((m) => m.week_count > 0 && m.week_first_at)
+          .map((m) => ({
+            kind: 'trained' as const,
+            userId: '',
+            name: '',
+            at: m.week_first_at!,
+            workout: m.name,
+            count: m.week_count,
+            routineId: m.routine_id,
+          })),
       ).filter((item) => !feed.isHidden(item.userId))
       if (loadedFor.value !== uid) seenAt.value = readSeen(uid)
       loadedFor.value = uid

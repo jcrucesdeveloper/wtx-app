@@ -1165,7 +1165,8 @@
           "heading": "Compartir entrenamientos",
           "body": [
             "Compartir tus entrenamientos terminados con tus seguidores es una parte central de una cuenta de WTX. Al crear una cuenta, aceptas que cada entrenamiento que terminas se comparta con tus seguidores por defecto.",
-            "Tú decides cada vez: desmarca «Compartir en el feed» al terminar un entrenamiento para mantenerlo privado. WTX recuerda tu última elección. Para quitar un entrenamiento que ya compartiste, elimínalo."
+            "Tú decides cada vez: desmarca «Compartir en el feed» al terminar un entrenamiento para mantenerlo privado. WTX recuerda tu última elección. Para quitar un entrenamiento que ya compartiste, elimínalo.",
+            "Compartir rutinas: una rutina que compartes en Explorar puede verla, entrenarla y copiarla cualquier persona con una cuenta WTX, con tu nombre visible. Nos permites mostrarla mientras esté compartida, y puedes dejar de compartirla cuando quieras desde la rutina; las copias que otras personas ya guardaron siguen siendo suyas. Comparte solo rutinas que escribiste o que puedes compartir. Se aplican las reglas sobre contenido objetable, y las rutinas compartidas se pueden denunciar."
           ]
         },
         {
@@ -1273,7 +1274,8 @@
             "Eventos de uso: la app registra algunos eventos (como abrir la app, crear una cuenta, crear una rutina, terminar un entrenamiento, crear o unirse a una sala, compartir un entrenamiento, dar kudos, seguir a alguien, pedir una valoración, compartir la imagen de un entrenamiento y tocar \"obtener la app\") junto con la plataforma, la versión de la app y la hora. Si abriste WTX por primera vez desde un enlace etiquetado (por ejemplo, el enlace de uno de nuestros perfiles en redes sociales, o un enlace que alguien compartió contigo), el evento incluye además una etiqueta corta para ese tipo de enlace, como \"tiktok\" o \"share-routine\"; indica de dónde vino la visita, no quién lo compartió. Si iniciaste sesión, el evento queda vinculado a tu cuenta; si no, no se vincula a ninguna cuenta. Los usamos solo para entender qué funciones se usan y mejorar WTX.",
             "Informes de errores: cuando la app se cierra inesperadamente o tiene un error, se envía un informe a Sentry con datos técnicos: el error y dónde ocurrió en el código, la versión de la app, el tipo de dispositivo y sistema, la pantalla en la que estabas y las últimas acciones de la app antes del error. No agregamos tu correo ni tu nombre visible a estos informes, y no grabamos tu pantalla.",
             "Compras: si compras \"Quitar anuncios\" o la restauras, la tienda de aplicaciones gestiona el pago y nunca vemos los datos de tu tarjeta. RevenueCat verifica la compra con la tienda y guarda un registro de ella: un identificador (el de tu cuenta de WTX si iniciaste sesión; si no, uno aleatorio que se crea al tocar comprar o restaurar), el producto, el precio, la moneda, la tienda, el país y las fechas de compra. Lo usamos solo para saber que quitaste los anuncios.",
-            "Publicidad: Google AdMob muestra anuncios en WTX, por ejemplo al terminar un entrenamiento. Para ello, el software de Google dentro de la app puede recopilar el identificador de publicidad de tu dispositivo, tu dirección IP y la ubicación aproximada que se deduce de ella, información del dispositivo y cómo interactúas con los anuncios. Donde la ley lo exige (por ejemplo, en el Espacio Económico Europeo, el Reino Unido y Suiza), el formulario de consentimiento de Google te pregunta si los anuncios pueden personalizarse. En iPhone y iPad, Apple te pregunta si WTX puede rastrearte; si respondes que no, tu identificador de publicidad no se comparte. Aun así pueden mostrarse anuncios no personalizados. Google explica cómo usa estos datos en policies.google.com/technologies/partner-sites. En Android, los anuncios también pueden venir de Start.io. Su software dentro de la app recopila tu identificador de publicidad, tu dirección IP y la ubicación aproximada que se deduce de ella o de redes Wi-Fi cercanas, información del dispositivo y de la red (como modelo, sistema operativo, operador, Wi-Fi, idioma y zona horaria), si hay ciertas otras apps instaladas y cómo interactúas con los anuncios. Start.io puede combinar estos datos con los de otras fuentes y compartirlos con sus socios publicitarios para mostrar anuncios personalizados. Lo explica junto con cómo excluirte en start.io/policy/privacy-policy. En Android, los anuncios también pueden venir de Unity LevelPlay (Unity Technologies), que elige un anuncio entre Unity Ads y otras redes publicitarias con las que trabaja. Su software dentro de la app recopila tu identificador de publicidad, tu dirección IP y la ubicación aproximada que se deduce de ella, información del dispositivo y de la red, y cómo interactúas con los anuncios, y los entrega a la red cuyo anuncio se muestra. Respeta tu respuesta al formulario de consentimiento de Google. Unity lo explica en unity.com/legal/game-player-and-app-user-privacy-policy."
+            "Publicidad: Google AdMob muestra anuncios en WTX, por ejemplo al terminar un entrenamiento. Para ello, el software de Google dentro de la app puede recopilar el identificador de publicidad de tu dispositivo, tu dirección IP y la ubicación aproximada que se deduce de ella, información del dispositivo y cómo interactúas con los anuncios. Donde la ley lo exige (por ejemplo, en el Espacio Económico Europeo, el Reino Unido y Suiza), el formulario de consentimiento de Google te pregunta si los anuncios pueden personalizarse. En iPhone y iPad, Apple te pregunta si WTX puede rastrearte; si respondes que no, tu identificador de publicidad no se comparte. Aun así pueden mostrarse anuncios no personalizados. Google explica cómo usa estos datos en policies.google.com/technologies/partner-sites. En Android, los anuncios también pueden venir de Start.io. Su software dentro de la app recopila tu identificador de publicidad, tu dirección IP y la ubicación aproximada que se deduce de ella o de redes Wi-Fi cercanas, información del dispositivo y de la red (como modelo, sistema operativo, operador, Wi-Fi, idioma y zona horaria), si hay ciertas otras apps instaladas y cómo interactúas con los anuncios. Start.io puede combinar estos datos con los de otras fuentes y compartirlos con sus socios publicitarios para mostrar anuncios personalizados. Lo explica junto con cómo excluirte en start.io/policy/privacy-policy. En Android, los anuncios también pueden venir de Unity LevelPlay (Unity Technologies), que elige un anuncio entre Unity Ads y otras redes publicitarias con las que trabaja. Su software dentro de la app recopila tu identificador de publicidad, tu dirección IP y la ubicación aproximada que se deduce de ella, información del dispositivo y de la red, y cómo interactúas con los anuncios, y los entrega a la red cuyo anuncio se muestra. Respeta tu respuesta al formulario de consentimiento de Google. Unity lo explica en unity.com/legal/game-player-and-app-user-privacy-policy.",
+            "Rutinas compartidas: si compartes una rutina en Explorar, guardamos una copia (su nombre, descripción, ejercicios, series, repeticiones y descansos) con tu nombre visible. Cuando terminas un entrenamiento de una rutina que encontraste en Explorar, registramos una vez que la entrenaste, para mostrar cuántas personas lo hicieron. Las rutinas que Explorar te sugiere se calculan en tu dispositivo a partir de tus propios entrenamientos; eso no se nos envía."
           ]
         },
         {
@@ -1281,6 +1283,7 @@
           "body": [
             "Para prestarte el servicio que pediste según nuestros Términos: tu cuenta, la sincronización, las salas, seguir a otras personas y compartir.",
             "Tu consentimiento: al crear una cuenta (aceptas esta política al registrarte), al compartir un entrenamiento, para anuncios personalizados y rastreo, y para los recordatorios. Puedes retirar tu consentimiento en cualquier momento, sin que afecte lo realizado antes.",
+            "Compartir una rutina en Explorar es decisión tuya y requiere tu consentimiento cada vez; puedes dejar de compartirla cuando quieras.",
             "Nuestro interés legítimo, equilibrado con tus derechos: mantener WTX segura y funcionando (informes de errores), estadísticas básicas de uso, y prevenir abusos y moderar contenido.",
             "Obligaciones legales: cuando la ley nos exige conservar o entregar información."
           ]
@@ -1293,7 +1296,8 @@
             "Cualquier persona con tu código de invitación, enlace o código QR puede seguirte sin tu aprobación, así que compártelo solo con personas de confianza. Puedes quitar un seguidor o bloquear a alguien en cualquier momento, y cada entrenamiento que terminas se comparte con ellos por defecto: desmarca «Compartir en el feed» para mantenerlo privado. Para quitar un entrenamiento que ya compartiste, elimínalo.",
             "En una sala (hasta 8 personas), los demás miembros ven tu nombre visible, la rutina que se entrena y cada serie que completas, en vivo. Cuando una sala termina, todos sus miembros pasan a seguirse automáticamente.",
             "Las personas que sigues y con las que entrenaste en una sala pueden ver tu nombre visible, tu biografía y los números de tu perfil, incluido cuántas veces han entrenado juntos, pero no tus entrenamientos a menos que te sigan.",
-            "WTX no tiene perfiles públicos ni buscador de personas: tu perfil solo es visible para las personas descritas aquí."
+            "WTX no tiene perfiles públicos ni buscador de personas: tu perfil solo es visible para las personas descritas aquí.",
+            "Las rutinas que compartes en Explorar pueden verlas, entrenarlas y copiarlas todas las personas con sesión iniciada en WTX, con tu nombre visible, salvo quienes bloqueaste o te bloquearon. Tus pesos, notas y entrenamientos no forman parte de ellas. Quien comparte ve cuántas personas entrenaron una rutina, nunca quiénes. Con una rutina compartida solo aparece tu nombre visible, no tu perfil."
           ]
         },
         {
@@ -1317,7 +1321,8 @@
             "Eventos de uso: se guardan para medir el uso a lo largo del tiempo. Cuando eliminas tu cuenta se desvinculan de ti y se conservan solo de forma anónima.",
             "Informes de errores: Sentry los guarda hasta por 90 días.",
             "Denuncias y bloqueos: se guardan mientras existan las cuentas involucradas y el tiempo necesario para resolver una denuncia, proteger a los usuarios o cumplir la ley.",
-            "Los datos en tu dispositivo permanecen ahí hasta que los borres en la app, cierres sesión (los datos sincronizados se borran del dispositivo) o desinstales WTX."
+            "Los datos en tu dispositivo permanecen ahí hasta que los borres en la app, cierres sesión (los datos sincronizados se borran del dispositivo) o desinstales WTX.",
+            "Rutinas compartidas: en Explorar hasta que dejes de compartirlas o elimines tu cuenta. Las copias que otras personas ya guardaron son suyas. El registro de que entrenaste una rutina compartida se elimina al eliminar tu cuenta o cuando la rutina deja de compartirse."
           ]
         },
         {
@@ -1593,5 +1598,130 @@
     "photoFailed": "No se pudo abrir esa foto. Prueba con otra.",
     "cameraFailed": "No se pudo abrir la cámara. Revisa que WTX tenga permiso de cámara en los ajustes del teléfono.",
     "imageFailed": "No se pudo crear la imagen. Inténtalo de nuevo."
+  },
+  "explore": {
+    "tab": "Explorar",
+    "tabsAria": "Amigos o Explorar",
+    "fitsToday": "Para ti hoy",
+    "allRoutines": "Todas las rutinas",
+    "filters": {
+      "all": "Todas",
+      "Chest": "Pecho",
+      "Back": "Espalda",
+      "Legs": "Piernas",
+      "Arms": "Brazos",
+      "Shoulders": "Hombros"
+    },
+    "filtersAria": "Mostrar rutinas de",
+    "reason": {
+      "gap": "Sin entrenar {group} hace {days} días",
+      "followee": "{name} la compartió",
+      "known": "Conoces {known} de sus {total} ejercicios",
+      "equipment": "Solo usa {equipment}, como tus últimos entrenamientos"
+    },
+    "groupLower": {
+      "Chest": "pecho",
+      "Back": "espalda",
+      "Shoulders": "hombros",
+      "Arms": "brazos",
+      "Abs": "abdominales",
+      "Legs": "piernas"
+    },
+    "equipmentLower": {
+      "Barbell": "barra",
+      "Dumbbell": "mancuernas",
+      "Machine": "máquinas",
+      "Cable": "poleas",
+      "Bodyweight": "tu peso corporal",
+      "Kettlebell": "pesas rusas",
+      "Band": "bandas",
+      "Other": "lo que tienes"
+    },
+    "more": "+{count}",
+    "trained": "{count} persona la entrenó | {count} personas la entrenaron",
+    "new": "Nueva",
+    "exercises": "{count} ejercicio | {count} ejercicios",
+    "noneFit": "Hoy nada encaja contigo. Mira abajo.",
+    "empty": "Aún no hay rutinas aquí.",
+    "offline": "Sin conexión. Mostrando las últimas sugerencias.",
+    "loadFailed": "No se pudo cargar Explorar. Revisa tu conexión.",
+    "retry": "Reintentar",
+    "newUser": {
+      "focus": "¿Qué quieres entrenar?",
+      "equipment": "¿Qué tienes?",
+      "focusOptions": {
+        "full": "Cuerpo completo",
+        "Chest": "Pecho",
+        "Back": "Espalda",
+        "Legs": "Piernas"
+      },
+      "equipmentOptions": {
+        "gym": "Gimnasio",
+        "dumbbells": "Mancuernas",
+        "none": "Nada"
+      },
+      "goodStart": "Buena para empezar"
+    },
+    "loggedOut": {
+      "example": "Por ejemplo",
+      "title": "Encuentra rutinas para ti",
+      "body": "Necesitas una cuenta gratis para explorar lo que otros comparten.",
+      "create": "Crear una cuenta"
+    },
+    "routine": {
+      "meta": "{author} · {trained} · unos {minutes} min",
+      "you": "Tú: {weight}",
+      "newToYou": "Nuevo para ti",
+      "trainNow": "Entrenar ahora",
+      "save": "Guardar",
+      "saved": "Guardada en tus rutinas",
+      "open": "Abrir",
+      "menu": "Más",
+      "notForMe": "No es para mí",
+      "notForMeDone": "Entendido. No se sugerirá de nuevo.",
+      "report": "Denunciar",
+      "gone": "Esta rutina ya no está en Explorar.",
+      "back": "Volver a Explorar",
+      "limit": "Tu biblioteca está llena. Borra una rutina para guardar esta.",
+      "failed": "No se pudo guardar esta rutina.",
+      "reportTitle": "Denunciar esta rutina"
+    },
+    "keep": {
+      "title": "¿Quedarte con “{name}”?",
+      "body": "Va a tus rutinas, con crédito a {author}.",
+      "keep": "Quedármela",
+      "notForMe": "No es para mí"
+    },
+    "ask": {
+      "title": "¿Compartir esta rutina?",
+      "body": "Otras personas también podrían entrenarla.",
+      "see": "Ver cómo se ve",
+      "no": "No, gracias"
+    },
+    "share": {
+      "title": "Compartir {name}",
+      "andMore": "y {count} más · de {author}",
+      "by": "de {author}",
+      "privacy": "Cualquiera con una cuenta WTX puede verla. Tus pesos, notas y entrenamientos siguen siendo privados.",
+      "action": "Compartir en Explorar",
+      "update": "Actualizar copia compartida",
+      "sharing": "Compartiendo…",
+      "failed": "No se pudo compartir. Revisa tu conexión e inténtalo de nuevo.",
+      "blocked": "Algunas palabras de esta rutina no están permitidas en Explorar.",
+      "limit": "Puedes compartir hasta 50 rutinas.",
+      "rateLimited": "Demasiadas veces hoy. Inténtalo mañana.",
+      "entry": "Compartir en Explorar"
+    },
+    "mine": {
+      "on": "En Explorar",
+      "trained": "{count} persona la entrenó | {count} personas la entrenaron",
+      "noneYet": "Nadie la ha entrenado aún",
+      "changed": "La cambiaste desde que la compartiste.",
+      "update": "Actualizar copia compartida",
+      "stop": "Dejar de compartir",
+      "stopFailed": "No se pudo dejar de compartir. Inténtalo de nuevo."
+    },
+    "bell": "{count} persona entrenó tu {name} | {count} personas entrenaron tu {name}",
+    "bellWhen": "Esta semana"
   }
 }

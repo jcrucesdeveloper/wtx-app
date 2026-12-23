@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppPage from '@/components/AppPage.vue'
 import FinishSummary from '@/components/session/FinishSummary.vue'
 import FinishSharePrompt from '@/components/session/FinishSharePrompt.vue'
+import ExploreFinishPrompt from '@/components/explore/ExploreFinishPrompt.vue'
 import { useSessionsStore } from '@/stores/sessions'
 import { useSessionRecapStore } from '@/stores/sessionRecap'
 import { HapticsService } from '@/services/haptics'
@@ -78,7 +79,9 @@ const auth = useAuthStore()
 const roomTeam = useRoomTeam()
 const roomId = computed(() => stored.value?.roomId)
 /** The room this workout was part of, once it's loaded here (it usually already is). */
-const inRoom = computed(() => !!roomId.value && room.room?.id === roomId.value && room.members.length > 0)
+const inRoom = computed(
+  () => !!roomId.value && room.room?.id === roomId.value && room.members.length > 0,
+)
 /** Whose workout is open in the sheet. */
 const watching = ref<string | null>(null)
 
@@ -134,10 +137,15 @@ const sharePrompt = ref<InstanceType<typeof FinishSharePrompt> | null>(null)
       </template>
       <!-- The room hasn't loaded here (offline, signed out): still a way to its recap. -->
       <template v-else-if="roomId" #team>
-        <button type="button" class="group-recap" @click="openRecap">{{ t('room.summary.seeRecap') }}</button>
+        <button type="button" class="group-recap" @click="openRecap">
+          {{ t('room.summary.seeRecap') }}
+        </button>
       </template>
       <template #share>
-        <FinishSharePrompt ref="sharePrompt" :data="cardData" :caption="shareText" />
+        <div class="share-stack">
+          <ExploreFinishPrompt :routine-id="stored.routineId" />
+          <FinishSharePrompt ref="sharePrompt" :data="cardData" :caption="shareText" />
+        </div>
       </template>
     </FinishSummary>
 
@@ -146,6 +154,12 @@ const sharePrompt = ref<InstanceType<typeof FinishSharePrompt> | null>(null)
 </template>
 
 <style scoped>
+.share-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .msg {
   font-size: var(--text-body);
 }
