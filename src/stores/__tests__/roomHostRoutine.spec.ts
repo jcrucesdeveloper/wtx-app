@@ -213,7 +213,7 @@ describe('room store: the host adds and swaps exercises for everyone', () => {
     expect(names()).toEqual(['Arnold Press', 'Bench Press', 'Overhead Press', 'Dips'])
   })
 
-  it("follows each host swap once, so a guest's own later swap stands", async () => {
+  it("doesn't let a guest swap a routine exercise, and keeps their logged sets in the room", async () => {
     signIn('guest')
     const room = useRoomStore()
     room.room = roomRow({ swapped_slots: { '1': 'Arnold Press' }, order_version: 1 })
@@ -222,15 +222,34 @@ describe('room store: the host adds and swaps exercises for everyone', () => {
     expect(names()).toEqual(['Bench Press', 'Arnold Press', 'Dips'])
     // A late joiner takes the routine as the host has it, without toasts.
     expect(room.events).toEqual([])
+    const active = useActiveSessionStore()
+    active.completeSet(1, active.session!.draft.exercises[1]!.loggedSets[0]!.id)
+    const logged = room.setLogs.length
+    expect(active.canEditExercise(1)).toBe(false)
 
-    useActiveSessionStore().replaceExercise(1, 'Dumbbell Press')
-    room.room = roomRow({ swapped_slots: { '1': 'Arnold Press' }, exercise_order: [0, 2, 1], order_version: 2 })
-    await flush()
-    expect(names()).toEqual(['Bench Press', 'Dips', 'Dumbbell Press'])
+    active.replaceExercise(1, 'Dumbbell Press')
+    expect(names()).toEqual(['Bench Press', 'Arnold Press', 'Dips'])
+    expect(room.setLogs).toHaveLength(logged)
 
-    room.room = roomRow({ swapped_slots: { '1': 'Machine Press' }, exercise_order: [0, 2, 1], order_version: 3 })
+    // The host's later swap still reaches them.
+    room.room = roomRow({ swapped_slots: { '1': 'Machine Press' }, order_version: 2 })
     await flush()
-    expect(names()).toEqual(['Bench Press', 'Dips', 'Machine Press'])
+    expect(names()).toContain('Machine Press')
+  })
+
+  it('lets a guest swap an exercise they added themselves', async () => {
+    signIn('guest')
+    const room = useRoomStore()
+    room.room = roomRow()
+    startWorkout()
+    await flush()
+    const active = useActiveSessionStore()
+    active.addExercise('Push-up')
+    const last = active.session!.draft.exercises.length - 1
+    expect(active.canEditExercise(last)).toBe(true)
+
+    active.replaceExercise(last, 'Dips')
+    expect(active.session!.draft.exercises[last]!.name).toBe('Dips')
   })
 
   it('gives a late joiner the exercise the host added, under the name the host swapped in', async () => {

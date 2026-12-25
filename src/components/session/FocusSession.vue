@@ -356,6 +356,8 @@ function loggedCount(exercise: SessionExerciseDraft): number {
  * and nobody else can take a routine exercise out (only ones they added).
  */
 const canRemove = computed(() => activeSession.canRemoveExercise(currentIndex.value))
+/** Same rule for swapping: a guest never sees the option on the host's routine. */
+const canSwap = computed(() => activeSession.canEditExercise(currentIndex.value))
 const sharedRoutineExercise = computed(
   () => !!activeSession.session?.roomId && current.value?.slot !== undefined,
 )
@@ -385,6 +387,7 @@ function removeExercise() {
 }
 
 function startSwap() {
+  if (!canSwap.value) return
   actionsOpen.value = false
   swapOpen.value = true
 }
@@ -960,6 +963,7 @@ function onNoteInput(event: Event) {
     >
       <div class="actions">
         <SettingsRow
+          v-if="canSwap"
           action
           :label="t('workout.changeExercise')"
           :hint="t('workout.changeExerciseHint')"

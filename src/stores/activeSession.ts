@@ -139,15 +139,16 @@ export const useActiveSessionStore = defineStore('activeSession', () => {
   const canReorder = computed(() => !session.value?.roomId || hostsRoom.value)
 
   /**
-   * Whether the exercise at `index` can be taken out. In a group workout the
-   * routine's exercises are the host's to remove (for everyone); exercises a
-   * member added themselves are theirs to remove.
+   * Whether the exercise at `index` can be changed — taken out or swapped for
+   * another. In a group workout the routine's exercises are the host's to
+   * change (for everyone); exercises a member added themselves are theirs.
    */
-  function canRemoveExercise(index: number): boolean {
+  function canEditExercise(index: number): boolean {
     const exercise = session.value?.draft.exercises[index]
     if (!exercise) return false
     return !session.value?.roomId || exercise.slot === undefined || hostsRoom.value
   }
+  const canRemoveExercise = canEditExercise
 
   /**
    * The exercise on screen, kept up to date by the session screen — never
@@ -419,11 +420,12 @@ export const useActiveSessionStore = defineStore('activeSession', () => {
    *
    * Each set comes back empty, prefilled as a placeholder with the last time
    * the new exercise was logged, if it ever was. Only this session is
-   * affected — the routine it was started from is untouched.
+   * affected — the routine it was started from is untouched. In a group
+   * workout only the host swaps the routine's exercises (see {@link canEditExercise}).
    */
   function replaceExercise(index: number, name: string) {
     const exercise = session.value?.draft.exercises[index]
-    if (!session.value || !exercise) return
+    if (!session.value || !exercise || !canEditExercise(index)) return
     if (session.value.restExerciseIndex === index) skipRestTimer()
     swapInto(exercise, name)
   }
@@ -792,6 +794,7 @@ export const useActiveSessionStore = defineStore('activeSession', () => {
     setHostsRoom,
     canReorder,
     canRemoveExercise,
+    canEditExercise,
     setExerciseKind,
     startRestTimer,
     manualRestSetId,
