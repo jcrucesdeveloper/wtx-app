@@ -1100,10 +1100,12 @@ export const useRoomStore = defineStore('room', () => {
     // Either way the sets logged under that exercise are gone from the workout.
     if (name === 'removeExercise' || name === 'replaceExercise') {
       const target = exercises[args[0] as number]
+      // A change the session refuses (a guest's, of a routine exercise) changes nothing here either.
+      if (!activeSession.canEditExercise(args[0] as number)) return
       const doneIds = (target?.loggedSets ?? []).filter((s) => s.completed).map((s) => s.id)
       const slot = target?.slot
       after(() => {
-        // A removal the session refused (a guest's, of a routine exercise) changed nothing.
+        // Also refused: a removal of an exercise that turned out not to be there.
         if (name === 'removeExercise' && target && activeSession.session?.draft.exercises.includes(target)) return
         doneIds.forEach((id) => deleteSet(roomId, id))
         if (slot === undefined || !isHost.value) return
