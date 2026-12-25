@@ -75,6 +75,10 @@ export class RoomError extends Error {
 const CURRENT_KEY = 'wtx:currentRoom'
 const MUTED_KEY = 'wtx:roomAlertsMuted'
 const RETRY_MS = 5000
+/** Set writes that haven't reached the server yet, kept across app restarts. */
+const OUTBOX_KEY = 'wtx:roomOutbox'
+/** An unsent write older than this is dropped: its room has long ended. */
+const OUTBOX_MAX_AGE_MS = 24 * 60 * 60 * 1000
 const MAX_EVENTS = 30
 /** How often a member checks whether a silent host should be taken over from. */
 const CLAIM_CHECK_MS = 15_000
@@ -390,15 +394,21 @@ export const useRoomStore = defineStore('room', () => {
         if (row.room_id === roomId && row.user_id) removeMember(row.user_id)
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_set_logs', filter }, (p) => {
-        noticeExerciseDone(p.new as SetLog)
-        upsertLocalLog(p.new as SetLog)
+        const log = p.new as SetLog
+        noticeExerciseDone(log)
+        upsertLocalLog(log)
+        changesDuringResync?.set(log.id, log)
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'room_set_logs', filter }, (p) => {
-        upsertLocalLog(p.new as SetLog)
+        const log = p.new as SetLog
+        upsertLocalLog(log)
+        changesDuringResync?.set(log.id, log)
       })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'room_set_logs' }, (p) => {
         const id = (p.old as { id?: string }).id
-        if (id) removeLocalLog(id)
+        if (!id) return
+        removeLocalLog(id)
+        changesDuringResync?.set(id, null)
       })
       // Cheers and live PRs: ephemeral Broadcast messages, validated since they come from other clients.
       .on('broadcast', { event: 'reaction' }, ({ payload }) => {
@@ -415,12 +425,60 @@ export const useRoomStore = defineStore('room', () => {
       .subscribe((status) => {
         if (status !== 'SUBSCRIBED') return
         void channel?.track({ online_at: new Date().toISOString() })
-        // Back after a drop: whatever changed on the room meanwhile (its order, its
-        // status) never arrived, so read it again. The first join just read it.
-        if (joinedOnce) void refreshRoom(roomId)
-        else startHostWatch(roomId)
+        // Read everything again on every join, the first included. Realtime only
+        // delivers changes made while subscribed: on the first join that misses
+        // whatever landed between open()'s load and now, and after a drop (a
+        // locked phone) it misses everything that happened meanwhile.
+        void resync(roomId)
+        flushOutbox()
+        if (!joinedOnce) startHostWatch(roomId)
         joinedOnce = true
       })
+  }
+
+  /** Set changes heard over Realtime while a resync's read is in flight; they're newer than that read. */
+  let changesDuringResync: Map<string, SetLog | null> | null = null
+
+  /**
+   * Re-reads the room, its members and all their sets, then lays on top what
+   * the read can't know yet: changes heard over Realtime meanwhile, and this
+   * device's own writes still waiting in the outbox.
+   */
+  async function resync(roomId: string) {
+    const changes = new Map<string, SetLog | null>()
+    changesDuringResync = changes
+    try {
+      const sb = requireSupabase()
+      const [roomRes, logs] = await Promise.all([
+        sb.from('rooms').select('*').eq('id', roomId).maybeSingle(),
+        sb.from('room_set_logs').select('*').eq('room_id', roomId).order('completed_at'),
+        fetchMembers(roomId).catch(() => {}),
+      ])
+      if (room.value?.id !== roomId) return
+      if (roomRes.data) room.value = mergeRoomRow(room.value, roomRes.data)
+      if (!logs.error && logs.data) setLogs.value = withLocalChanges(roomId, logs.data, changes)
+    } catch {
+      /* offline again: the next join tries once more */
+    } finally {
+      if (changesDuringResync === changes) changesDuringResync = null
+    }
+  }
+
+  function withLocalChanges(roomId: string, server: SetLog[], changes: Map<string, SetLog | null>): SetLog[] {
+    const byId = new Map(server.map((log) => [log.id, log]))
+    for (const [id, log] of changes) {
+      if (log) byId.set(id, log)
+      else byId.delete(id)
+    }
+    for (const op of outbox.values()) {
+      if (op.kind === 'delete') {
+        if (op.roomId === roomId) byId.delete(op.id)
+      } else if (op.row.room_id === roomId) {
+        const known = byId.get(op.id) ?? setLogs.value.find((l) => l.id === op.id)
+        byId.set(op.id, { ...op.row, completed_at: known?.completed_at ?? new Date(op.at).toISOString() })
+      }
+    }
+    return [...byId.values()]
   }
 
   /** Re-reads the room row, e.g. after reconnecting. Keeps a newer order held here. */
@@ -911,34 +969,82 @@ export const useRoomStore = defineStore('room', () => {
 
   // --- Pushing the active session's sets -----------------------------------
 
-  /** Set pushes/deletes that failed (offline), retried until they land. */
-  const pending = new Map<string, () => Promise<void>>()
+  type SetRow = Omit<SetLog, 'completed_at'>
+  /** One set write waiting for the server. Only the latest per set matters. */
+  type OutboxOp =
+    | { kind: 'upsert'; id: string; row: SetRow; at: number }
+    | { kind: 'delete'; id: string; roomId: string; at: number }
+
+  /**
+   * Set writes not yet confirmed by the server, saved to storage so that a
+   * killed app or a phone that slept through the retry still delivers them.
+   */
+  const outbox = readOutbox()
   let retryTimer: ReturnType<typeof setTimeout> | undefined
 
-  function schedulePending() {
-    clearTimeout(retryTimer)
-    if (!pending.size) return
-    retryTimer = setTimeout(async () => {
-      for (const [id, run] of pending) {
-        try {
-          await run()
-          pending.delete(id)
-        } catch {
-          /* still failing — keep it */
-        }
-      }
-      schedulePending()
-    }, RETRY_MS)
+  function readOutbox(): Map<string, OutboxOp> {
+    try {
+      const saved = JSON.parse(localStorage.getItem(OUTBOX_KEY) ?? '[]') as OutboxOp[]
+      const fresh = saved.filter((op) => op && typeof op.id === 'string' && Date.now() - op.at < OUTBOX_MAX_AGE_MS)
+      return new Map(fresh.map((op) => [op.id, op]))
+    } catch {
+      return new Map()
+    }
   }
 
-  function enqueue(id: string, run: () => Promise<void>) {
-    pending.set(id, run)
-    run()
-      .then(() => {
-        if (pending.get(id) === run) pending.delete(id)
-      })
-      .catch(schedulePending)
+  function saveOutbox() {
+    try {
+      if (outbox.size) localStorage.setItem(OUTBOX_KEY, JSON.stringify([...outbox.values()]))
+      else localStorage.removeItem(OUTBOX_KEY)
+    } catch {
+      /* storage unavailable: it still retries while the app runs */
+    }
   }
+
+  async function send(op: OutboxOp) {
+    const table = requireSupabase().from('room_set_logs')
+    const { error } = op.kind === 'upsert' ? await table.upsert(op.row) : await table.delete().eq('id', op.id)
+    if (error) throw error
+  }
+
+  /** Sends one op. Done or refused by the server, it leaves the outbox; a network failure keeps it. */
+  async function deliver(op: OutboxOp) {
+    try {
+      await send(op)
+    } catch (error) {
+      // No code means it never reached the server (offline): try again later. With
+      // a code the server answered no (room over, not a member): retrying can't help.
+      if (!(error as { code?: string } | null)?.code) throw error
+    }
+    if (outbox.get(op.id) === op) {
+      outbox.delete(op.id)
+      saveOutbox()
+    }
+  }
+
+  function flushOutbox() {
+    clearTimeout(retryTimer)
+    retryTimer = undefined
+    const ops = [...outbox.values()]
+    if (!ops.length) return
+    void Promise.allSettled(ops.map(deliver)).then((results) => {
+      if (results.some((r) => r.status === 'rejected')) scheduleRetry()
+    })
+  }
+
+  function scheduleRetry() {
+    clearTimeout(retryTimer)
+    if (outbox.size) retryTimer = setTimeout(flushOutbox, RETRY_MS)
+  }
+
+  function enqueue(op: OutboxOp) {
+    outbox.set(op.id, op)
+    saveOutbox()
+    deliver(op).catch(scheduleRetry)
+  }
+
+  // Writes left over from a previous run of the app go out shortly after start.
+  scheduleRetry()
 
   function pushSet(roomId: string, exerciseName: string, set: SessionSetDraft) {
     const uid = myId.value
@@ -956,18 +1062,12 @@ export const useRoomStore = defineStore('room', () => {
       const existing = setLogs.value.find((l) => l.id === set.id)
       upsertLocalLog({ ...row, completed_at: existing?.completed_at ?? new Date().toISOString() })
     }
-    enqueue(set.id, async () => {
-      const { error } = await requireSupabase().from('room_set_logs').upsert(row)
-      if (error) throw error
-    })
+    enqueue({ kind: 'upsert', id: set.id, row, at: Date.now() })
   }
 
   function deleteSet(roomId: string, setId: string) {
     if (room.value?.id === roomId) removeLocalLog(setId)
-    enqueue(setId, async () => {
-      const { error } = await requireSupabase().from('room_set_logs').delete().eq('id', setId)
-      if (error) throw error
-    })
+    enqueue({ kind: 'delete', id: setId, roomId, at: Date.now() })
   }
 
   activeSession.$onAction(({ name, args, after }) => {
