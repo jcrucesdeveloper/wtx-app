@@ -1,4 +1,13 @@
-2026-12-13
-- Remove ads forever with a one-time payment, in three tiers: the higher ones just support WTX more
-- Restore a past "Remove ads" purchase from Settings
-- After an ad, a small note on History offers to remove ads (at most every two weeks, and it can be hidden)
+2026-12-26
+- Explore, next to Friends: routines picked for you today with the reason why, plus every shared routine by muscle group, to train right away or save
+- Share your own routines on Explore, see how many people trained them, and stop sharing any time
+- See your partners' live group workouts on Friends and join with one tap, or make yours a private room
+- This week on Friends: your week and your partners' side by side, with kudos, and a star to pin your favorites
+- Notifications: a bell on Friends for new followers, kudos, live rooms and people training your routines
+- New History: a calendar colored by routine section, a year view, and your month in numbers with sets per muscle group
+- Every exercise has its own progress screen: chart, records, best sets and all its sessions
+- Train lists the routines you do most first, with how many times you've done each
+- "Last time" shows an exercise's newest numbers, whichever routine you logged them in
+- In group workouts, only the host can change the routine's exercises; guests can still change the ones they added
+- Fixed: group workouts catch up after a lost connection or a locked phone, and sets you logged offline are no longer lost
+- Fixed: What's new could show an older version's changes

@@ -1,0 +1,30 @@
+<en-US>
+- Explore: routines picked for you; train them, save them or share your own
+- Join your partners' live workouts from Friends, or make a private room
+- Your week next to your partners', and notifications
+- New History: color calendar, year view and your month in numbers
+- Progress for every exercise, with a chart and records
+- The routines you do most come first
+- "Last time" uses your newest numbers
+- Fixed: group workouts catch up after a lost connection, without losing sets
+</en-US>
+<es-419>
+- Explorar: rutinas elegidas para ti; entrénalas, guárdalas o comparte las tuyas
+- Únete a los entrenamientos en vivo de tus compañeros en Amigos, o crea una sala privada
+- Tu semana y la de tus compañeros, y notificaciones
+- Nuevo Historial: calendario a color, vista anual y tu mes en números
+- Progreso de cada ejercicio, con gráfico y récords
+- Tus rutinas más hechas, primero
+- "Última vez" usa tus datos más recientes
+- Corregido: las salas se recuperan tras un corte, sin perder series
+</es-419>
+<es-ES>
+- Explorar: rutinas elegidas para ti; entrénalas, guárdalas o comparte las tuyas
+- Únete a los entrenamientos en vivo de tus compañeros en Amigos, o crea una sala privada
+- Tu semana y la de tus compañeros, y notificaciones
+- Nuevo Historial: calendario a color, vista anual y tu mes en números
+- Progreso de cada ejercicio, con gráfico y récords
+- Tus rutinas más hechas, primero
+- "Última vez" usa tus datos más recientes
+- Corregido: las salas se recuperan tras un corte, sin perder series
+</es-ES>
